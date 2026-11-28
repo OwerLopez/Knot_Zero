@@ -19,18 +19,18 @@ encontrado supera al azar.
 * **408** fichas evaluadas de 587 (179 no evaluables por tener menos de 4 grupos).
 * **Control positivo:** QU1001 obtiene puntaje 1.00 y supera a sus mezclas (p = 0.001 cuerdas · 0.002 grupos).
 * **Potencia:** un gemelo de Huánuco escondido en fichas reales se recupera en el 90% de los casos aun con 20% de ruido; tasa de falsos positivos en fichas mezcladas: 0% (α = 0.05).
-* **No es casualidad:** por azar esperaríamos ~20.4 fichas con p ≤ 0.05; observamos **71**; 22 sobreviven la corrección BH (q ≤ 0.10).
-* Estados: Compatible fuerte 4, Compatible 8, Parecido, no significativo 34, No compatible 314, No evaluable 48.
+* **No es casualidad:** por azar esperaríamos ~20.4 fichas con p ≤ 0.05; observamos **71**; 20 sobreviven la corrección BH (q ≤ 0.10).
+* Estados: Compatible fuerte 4, Compatible 7, Parecido, no significativo 35, No compatible 314, No evaluable 48.
 
 ### Los cinco quipus que mejor representan el modelo
 
 | # | Quipu | KH | Procedencia | Bloques (A+B)+C | Puntaje | E-value | p grupos | Estab. top-5 |
 |---|---|---|---|---|---|---|---|---|
-| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.41 | 0.021 | 94% |
-| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.82 | 0.003 | 96% |
-| 3 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 1.63 | 0.007 | 57% |
-| 4 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 0.82 | 0.008 | 32% |
-| 5 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 0.41 | 0.007 | 20% |
+| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.22 | 0.021 | 94% |
+| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.47 | 0.003 | 96% |
+| 3 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% |
+| 4 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 0.16 | 0.008 | 32% |
+| 5 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 0.04 | 0.007 | 20% |
 
 Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con valores ausentes (cota inferior).
 <!-- RESULTS:END -->
