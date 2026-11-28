@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import QuipuScene from './components/QuipuScene'
 import Galaxy from './components/Galaxy'
+import AskPanel from './components/AskPanel'
 import { ComponentBars, NullHistogram, PowerGrid } from './components/Charts'
 import { buildColorMap, ROLE_COLORS, type ColorMap } from './lib/colors'
 import { loadColors, loadNulls, loadResults } from './lib/data'
@@ -139,6 +140,7 @@ function Explorer({
       </section>
       <aside className="panel">
         {hit && <HitPanel hit={hit} cand={cand} nulls={nulls[selected]} isRef={selected === REF} />}
+        <AskPanel fichaId={selected} />
       </aside>
     </div>
   )

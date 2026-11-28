@@ -104,6 +104,23 @@ footer { padding: 12px 20px; font-size: 12px; color: var(--muted); border-top: 1
 .chart-foot { font-size: 11px; color: var(--muted); }
 .pill { background: var(--accent); color: #1a1410; padding: 1px 8px; border-radius: 999px; font-size: 11px; }
 
+/* Asistente */
+.ask { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.ask h3 { margin: 0 0 4px; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chips button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; text-align: left; }
+.chips button:hover { border-color: var(--accent); }
+.ask form { display: flex; gap: 6px; }
+.ask input { flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--text); font: inherit; font-size: 13px; }
+.ask form button { background: var(--accent); color: #1a1410; border: 0; border-radius: 10px; padding: 0 14px; font-weight: 600; cursor: pointer; }
+.answer { margin-top: 10px; font-size: 13.5px; line-height: 1.55; }
+.guard { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 6px; }
+.guard.ok { background: rgba(72, 201, 176, .15); color: var(--strong); }
+.guard.bad { background: rgba(235, 152, 78, .15); color: var(--warn); }
+.cites { font-size: 12px; color: var(--muted); padding-left: 18px; }
+.cites a { color: var(--ok); }
+details { font-size: 12px; color: var(--muted); }
+
 /* Páginas */
 .page { max-width: 1200px; margin: 0 auto; padding: 22px 20px 40px; }
 .page h2 { font-family: Fraunces, serif; font-size: 26px; margin: 0 0 6px; }
