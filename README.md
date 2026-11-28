@@ -3,6 +3,8 @@
 **Búsqueda estadística de la firma del Quipu de Huánuco (1549) en 600 quipus arqueológicos,
 con gemelos digitales 3D.**
 
+**Demo en vivo: https://knotzero-quipu.vercel.app** · Repositorio: https://github.com/OwerLopez/KnotZero
+
 > Hackatón Global del Quipu 2026 · pregunta principal: **Nivel 2** (los cinco quipus que mejor
 > representan el género del modelo y su evidencia), con respuesta integrada a los niveles 1 y 3.
 
