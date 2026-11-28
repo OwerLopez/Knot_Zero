@@ -68,7 +68,7 @@ function buildFichas(raw: RawCord[], refGroups?: [number, number][]): Map<string
   const out = new Map<string, CordRow[]>()
   for (const [key, cords] of byFicha) {
     cords.sort((a, b) =>
-      Number(a.recorded_order) - Number(b.recorded_order) || seq(a.cord_id) - seq(b.cord_id) || a.cord_id.localeCompare(b.cord_id))
+      Number(a.recorded_order) - Number(b.recorded_order) || seq(a.cord_id) - seq(b.cord_id) || (a.cord_id < b.cord_id ? -1 : a.cord_id > b.cord_id ? 1 : 0))
     let group = -1
     let prev: string | null = null
     out.set(key, cords.map((c, pos) => {
@@ -79,13 +79,13 @@ function buildFichas(raw: RawCord[], refGroups?: [number, number][]): Map<string
       }
       if (pos === 0 || gk !== prev) group++
       prev = gk
-      const known = c.value_status === 'available'
+      const known = c.value_status === 'available' && c.total_value !== '' && Number.isFinite(Number(c.total_value))
       return {
         pos,
         cord_id: c.cord_id,
         value: known ? Number(c.total_value) : null,
         known,
-        color: c.color_pattern || null,
+        color: c.color_pattern.trim() || null,
         group,
         subsidiaries: subs.get(c.cord_id) ?? 0,
         spacing: c.group_spacing_cm === '' || c.group_spacing_cm === undefined ? null : Number(c.group_spacing_cm),
@@ -102,6 +102,7 @@ export function loadCorpusFichas(): Promise<Map<string, CordRow[]>> {
   corpusPromise ??= fetch(CORPUS_CSV)
     .then((r) => { if (!r.ok) throw new Error(`Open Quipu ${r.status}`); return r.text() })
     .then((t) => buildFichas(parseCSV(t) as unknown as RawCord[]))
+    .catch((error: unknown) => { corpusPromise = null; throw error })
   return corpusPromise
 }
 
@@ -109,6 +110,7 @@ export function loadReferenceFicha(refGroups: [number, number][]): Promise<Map<s
   referencePromise ??= fetch(REFERENCE_CSV)
     .then((r) => { if (!r.ok) throw new Error(`Ficha de Huánuco ${r.status}`); return r.text() })
     .then((t) => buildFichas(parseCSV(t) as unknown as RawCord[], refGroups))
+    .catch((error: unknown) => { referencePromise = null; throw error })
   return referencePromise
 }
 
@@ -118,4 +120,17 @@ export async function loadFichaCords(fichaId: string, refGroups: [number, number
   if (!cords) throw new Error(`Ficha ${fichaId} no encontrada en la fuente oficial`)
   const [quipu_id] = fichaId.split('#')
   return { ficha_id: fichaId, quipu_id, okr_id: null, meta: {}, cords }
+}
+
+
+export interface InventoryEntry { id: string; provenance: string | null; alias: string | null }
+
+let inventoryPromise: Promise<InventoryEntry[]> | null = null
+
+export function loadInventory(): Promise<InventoryEntry[]> {
+  inventoryPromise ??= fetch(OPEN_QUIPU + '/medium/quipus.csv')
+    .then((r) => { if (!r.ok) throw new Error('Inventario Open Quipu ' + r.status); return r.text() })
+    .then((csv) => parseCSV(csv).map((row) => ({ id: row.quipu_id, provenance: row.provenance || null, alias: row.alias || null })))
+    .catch((error: unknown) => { inventoryPromise = null; throw error })
+  return inventoryPromise
 }

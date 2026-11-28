@@ -22,8 +22,8 @@ la base de datos son las 587 fichas del corpus."
 3. **Ranking**: por qué el 5.º supera al 6.º (mezcla de grupos y estabilidad).
 
 ## 1:45 – 2:30 · ¿Por qué creerlo?
-* Control positivo: Huánuco escondido en fichas reales se recupera con ≥ 90 % con 20 % de ruido.
-* Falsos positivos en fichas mezcladas: ~0 %.
+* Control positivo: Huánuco escondido en fichas reales se recupera en el 90 % del escenario con 20 % de ruido y sin valores ausentes.
+* Calibración en fichas mezcladas: muestra la fracción observada en Validación y compárala con el nivel nominal.
 * Un vacío nunca es un cero: sumas como cotas inferiores y completitud visible.
 * 179 fichas no evaluables se reportan, no se esconden.
 

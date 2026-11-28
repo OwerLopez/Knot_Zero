@@ -47,7 +47,7 @@ ajustado = puntaje × completitud × resolución
 
 ## 3. ¿Regularidad o coincidencia? (pregunta 3)
 
-Dos modelos nulos por ficha, con 999 permutaciones cada uno:
+Dos modelos nulos por ficha, con presupuestos fijos para una corrida.
 
 1. **Mezcla de cuerdas** (el control pedido en las bases): se baraja el orden de los colgantes
    dentro de la ficha, manteniendo juntos valor, color y subsidiarias de cada cuerda; los tamaños de
@@ -56,8 +56,9 @@ Dos modelos nulos por ficha, con 999 permutaciones cada uno:
    Pregunta si importa la *posición* de los bloques y no sólo sus sumas.
 
 p = (1 + b) / (N + 1) (Phipson & Smyth, 2010) · q-valores de Benjamini–Hochberg (1995) sobre
-todas las fichas evaluadas · **E-value = p × m**: número esperado de fichas igual de buenas sólo por
-azar en todo el corpus.
+todas las fichas evaluables. Para un puntaje umbral s, el E-value suma las probabilidades
+empíricas de que cada ficha supere s bajo su propia distribución nula de cuerdas. El numerador
+de la estimación tiene una resolución de una permutación.
 
 ## 4. Controles
 
@@ -74,7 +75,7 @@ azar en todo el corpus.
 
 | Estado | Regla |
 |---|---|
-| `compatible_fuerte` | puntaje ≥ 0.75 · q (mezcla de cuerdas) ≤ 0.10 · p (mezcla de grupos) ≤ 0.05 |
+| `compatible_fuerte` | puntaje ≥ 0.75 · q (mezcla de cuerdas) ≤ 0.10 · supera al menos 90 % de los motivos señuelo |
 | `compatible` | puntaje ≥ 0.60 · q ≤ 0.10 |
 | `parecido_no_significativo` | puntaje ≥ 0.60 pero no supera el nulo |
 | `no_compatible` | puntaje < 0.60 |
@@ -116,5 +117,5 @@ prueba de que registraba lo mismo** (bases del reto).
 | Definir qué cuenta como parecido **antes** de recorrer el corpus | La firma se deriva sólo de QU1001 y sus intervalos se fijan antes del escaneo. |
 | Mostrar los cinco mejores con cuerdas, valores, color y faltantes | Ranking + gemelo 3D + diagrama de ficha + panel de evidencia. |
 | Mezclar cuerdas manteniendo juntas sus características y aplicar la misma regla | Nulo de mezcla de cuerdas (valor, color y subsidiarias viajan juntos) y conteo de coincidencias en el corpus real vs. barajado. |
-| Reportar los casos que no se pudieron evaluar | 179 fichas no evaluables listadas con su motivo en [Uso del corpus](USO_DEL_CORPUS.md). |
+| Reportar los casos que no se pudieron evaluar | Fichas no evaluables listadas con su motivo en [Uso del corpus](USO_DEL_CORPUS.md). |
 | Una coincidencia no es una traducción | Advertencia en la web, el README y el asistente. |

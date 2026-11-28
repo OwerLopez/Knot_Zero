@@ -1,4 +1,6 @@
 """Pruebas de la API (se omiten si aún no se corrió el pipeline local)."""
+from io import BytesIO
+
 import pytest
 
 from knotzero.config import PATHS
@@ -35,3 +37,44 @@ def test_live_scan_finds_reference(client):
 
 def test_unknown_ficha_is_404(client):
     assert client.get("/api/fichas/QU9999/scan").status_code == 404
+
+
+
+def test_non_evaluable_ficha_has_no_permutation_p_value(client):
+    response = client.post("/api/fichas/QU0002/permutation", json={"n_perm": 99})
+    assert response.status_code == 422
+    assert response.json()["detail"]["status"] == "no_evaluable"
+
+
+def test_measured_record_keeps_official_lengths_and_spans(client):
+    response = client.get("/api/fichas/QU0477%231/measured")
+    assert response.status_code == 200
+    record = response.json()
+    c = record["cords"][0]
+    span = next(span for span in record["spans"] if span["id"] == c["group_id"])
+    assert record["okr_id"] == "KH0492"
+    assert record["primaries"][0]["length"] == 94
+    assert len(record["cords"]) == 176
+    assert c["attach"] == 0 and (span["start"], span["end"]) == (4.5, 5)
+    assert sum(g["position"] is not None for c in record["cords"] for g in c["knot_groups"]) == 306
+
+
+def test_replica_is_not_assigned_physical_measurements(client):
+    response = client.get("/api/fichas/QU1001/measured")
+    assert response.status_code == 200
+    assert response.json() == {
+        "ficha_id": "QU1001#1", "available": False, "reason": "reference_has_no_measurements",
+    }
+
+
+def test_evidence_pdf_reports_observed_window_and_candidate_identity(client):
+    from pypdf import PdfReader
+
+    response = client.get("/api/fichas/QU0477%231/evidence.pdf")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    doc = PdfReader(BytesIO(response.content))
+    text = "\n".join(page.extract_text() for page in doc.pages)
+    assert "QU0477 / KH0492" in text and "Incahuasi" in text
+    assert "okr:cord:3052488" in text and "Permutación de cuerdas" in text
+    assert response.headers["content-disposition"] == 'attachment; filename="knotzero-QU0477-1.pdf"'

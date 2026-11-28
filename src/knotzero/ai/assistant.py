@@ -60,7 +60,7 @@ class Answer:
 
 
 class Assistant:
-    def __init__(self) -> None:
+    def __init__(self, retrieval: bool = True) -> None:
         load_env()
         self.model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
         self.fallback_models = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
@@ -72,9 +72,10 @@ class Assistant:
             from google import genai
 
             self.client = genai.Client(api_key=key)
-        self.chunks = build_chunks()
-        self._tfidf()
-        self.dense = self._dense_index() if self.client else None
+        if retrieval:
+            self.chunks = build_chunks()
+            self._tfidf()
+            self.dense = self._dense_index() if self.client else None
 
     # ------------------------------------------------------------------ recuperación
     def _tfidf(self) -> None:
@@ -145,7 +146,7 @@ class Assistant:
         return {}
 
     # ------------------------------------------------------------------ LLM
-    def _gen(self, prompt: str, json_mode: bool = False, temperature: float = 0.2) -> str:
+    def generate(self, prompt: str, json_mode: bool = False, temperature: float = 0.2) -> str:
         from google.genai import errors, types
 
         cfg = types.GenerateContentConfig(
@@ -165,7 +166,7 @@ class Assistant:
 
     def _grade(self, question: str, chunks: list[Chunk]) -> list[str]:
         listing = "\n".join(f"[{i}] {c.text[:600]}" for i, c in enumerate(chunks))
-        raw = self._gen(
+        raw = self.generate(
             "Califica la relevancia de cada fragmento para responder la pregunta. Devuelve JSON "
             '{"grades": ["relevante"|"ambiguo"|"irrelevante", ...]} en el mismo orden.\n'
             f"Pregunta: {question}\n{listing}", json_mode=True, temperature=0.0)
@@ -185,7 +186,7 @@ class Assistant:
         trace.append("evaluación: " + ", ".join(grades))
         keep = [c for c, g in zip(chunks, grades, strict=False) if g != "irrelevante"]
         if not any(g == "relevante" for g in grades):
-            rewritten = self._gen(f"Reescribe esta pregunta como consulta de búsqueda concisa: {question}",
+            rewritten = self.generate(f"Reescribe esta pregunta como consulta de búsqueda concisa: {question}",
                                   temperature=0.0).strip()[:200]
             trace.append(f"corrección: consulta reescrita -> {rewritten!r}")
             extra = self.retrieve(rewritten, ficha_id=ficha_id)
@@ -198,11 +199,11 @@ class Assistant:
 
         evidence = "\n\n".join(f"[{i + 1}] ({c.source}, {c.locator}) {c.text}" for i, c in enumerate(keep))
         prompt = f"Evidencia:\n{evidence}\n\nPregunta: {question}"
-        answer = self._gen(prompt)
+        answer = self.generate(prompt)
         rep = check(answer, evidence + " " + question)
         if not rep.ok:
             trace.append(f"guardia: cifras no verificadas {rep.unverified}; regenerando")
-            answer = self._gen(prompt + "\n\nTu respuesta anterior usó cifras que NO están en la evidencia: "
+            answer = self.generate(prompt + "\n\nTu respuesta anterior usó cifras que NO están en la evidencia: "
                                f"{', '.join(rep.unverified)}. Reescribe sin ellas.")
             rep = check(answer, evidence + " " + question)
             for bad in rep.unverified:
@@ -211,7 +212,7 @@ class Assistant:
         wrong_roles = check_roles(answer, facts) if facts else []
         if wrong_roles:
             trace.append(f"guardia de roles: cifras asignadas al bloque equivocado {wrong_roles}; regenerando")
-            answer = self._gen(prompt + "\n\nAsignaste cifras al bloque equivocado: "
+            answer = self.generate(prompt + "\n\nAsignaste cifras al bloque equivocado: "
                                f"{', '.join(wrong_roles)}. Usa exactamente los valores del motor.")
             wrong_roles = check_roles(answer, facts)
             for w in wrong_roles:

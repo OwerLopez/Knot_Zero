@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import QuipuScene from './QuipuScene'
+import QuipuDiagram from './QuipuDiagram'
+import { webGLAvailable } from '../lib/webgl'
 import type { ColorMap } from '../lib/colors'
 import { loadFichaCords, REFERENCE_ID } from '../lib/corpus'
 import type { FichaPayload, Results } from '../lib/types'
 
-function SignatureDiagram() {
+function SignatureDiagram({ model }: { model: Record<string, number> }) {
+  const fmt = (role: string) => model[role].toLocaleString('es-PE')
   // (A + B) + C en dos bloques, como en el modelo de Huánuco
   const block = (x: number, label: string, a: string, b: string, c: string, total: string, color: string) => (
     <g transform={`translate(${x},0)`}>
@@ -22,8 +25,8 @@ function SignatureDiagram() {
   )
   return (
     <svg viewBox="0 0 430 170" className="diagram" role="img" aria-label="Firma de Huánuco: dos bloques (A + B) + C">
-      {block(0, 'Servicios estatales', '800', '700', '500', '2 000', '#f5b041')}
-      <g transform="translate(0,88)">{block(0, 'Servicios locales', '800', '580', '500', '1 880', '#5dade2')}</g>
+      {block(0, 'Servicios estatales', fmt('A1'), fmt('B1'), fmt('C1'), fmt('block_state'), '#f5b041')}
+      <g transform="translate(0,88)">{block(0, 'Servicios locales', fmt('A2'), fmt('B2'), fmt('C2'), fmt('block_local'), '#5dade2')}</g>
     </svg>
   )
 }
@@ -36,6 +39,7 @@ export default function Home({
   onExplore: (fichaId: string) => void
   onGo: (view: 'ranking' | 'validacion' | 'metodo') => void
 }) {
+  const [gl] = useState(webGLAvailable)
   const [ref, setRef] = useState<FichaPayload | null>(null)
   useEffect(() => {
     loadFichaCords(REFERENCE_ID, results.reference_groups).then(setRef).catch(() => setRef(null))
@@ -50,10 +54,10 @@ export default function Home({
       <section className="hero">
         <div className="hero-text">
           <span className="eyebrow">Hackatón Global del Quipu 2026 · Cusco</span>
-          <h2>Buscamos el registro de Huánuco de 1549 dentro de 600 quipus arqueológicos.</h2>
+          <h2>Buscamos la estructura de Huánuco en {c.fichas_total} fichas arqueológicas.</h2>
           <p>
             KnotZero lleva a los quipus la técnica con la que la genética encuentra un gen dentro de un genoma: busca una
-            estructura y demuestra, con miles de pruebas de azar, si lo encontrado es real o pura coincidencia.
+            estructura y mide qué tan frecuente es bajo distintos barajados del orden.
           </p>
           <div className="cta">
             <button className="primary" onClick={() => onExplore(top.ficha_id)}>Ver el hallazgo principal</button>
@@ -62,11 +66,12 @@ export default function Home({
         </div>
         <div className="hero-3d">
           {ref ? (
-            <QuipuScene cords={ref.cords} colorMap={colorMap} hit={results.controls.positive_reference.hit} />
+            gl ? <QuipuScene cords={ref.cords} colorMap={colorMap} hit={results.controls.positive_reference.hit} /> :
+            <QuipuDiagram cords={ref.cords} colorMap={colorMap} hit={results.controls.positive_reference.hit} offset={0} />
           ) : (
             <div className="scene center">Tejiendo el Quipu de Huánuco…</div>
           )}
-          <span className="caption">Gemelo digital del Quipu de Huánuco (QU1001) · datos oficiales · arrástralo para girarlo</span>
+          <span className="caption">Esquema de la réplica de Huánuco (QU1001) basado en la ficha oficial</span>
         </div>
       </section>
 
@@ -78,7 +83,7 @@ export default function Home({
             En 1549 los chupachos declararon cuánta gente daban al Inca. El modelo de Alejo Rojas propone que ese registro
             se ordenó en dos bloques con la misma arquitectura.
           </p>
-          <SignatureDiagram />
+          <SignatureDiagram model={results.motif.reference} />
         </article>
         <article>
           <span className="step">2</span>
@@ -91,15 +96,14 @@ export default function Home({
           <ul className="facts">
             <li><b>{c.fichas_total}</b> fichas leídas</li>
             <li><b>{c.fichas_evaluables}</b> con estructura suficiente</li>
-            <li><b>0,1 s</b> para recorrer todo el corpus</li>
+            <li><b>{c.inventory_entries ?? c.fichas_total}</b> entradas en el inventario oficial</li>
           </ul>
         </article>
         <article>
           <span className="step">3</span>
           <h3>La prueba</h3>
           <p>
-            Para cada quipu barajamos sus cuerdas miles de veces. Si el orden real se parece a Huánuco mucho más que todas sus
-            versiones barajadas, no es casualidad.
+            Para cada quipu barajamos sus cuerdas miles de veces. Comparamos el puntaje registrado con los obtenidos tras cada barajado.
           </p>
           <ul className="facts">
             <li><b>{Math.round(best.recall * 100)} %</b> de Huánucos escondidos recuperados con {Math.round(best.noise * 100)} % de ruido</li>
@@ -118,18 +122,17 @@ export default function Home({
           <span className="eyebrow">Hallazgo principal</span>
           <h3>{top.quipu_id} · {top.okr_id} — {top.provenance}</h3>
           <p>
-            Un quipu del centro administrativo inca de Incahuasi (Cañete) tiene la misma arquitectura que el registro de
-            Huánuco: dos bloques casi iguales, cada uno formado por dos grupos y una cuerda final, con colores que se repiten
-            como en el modelo. Ninguna de sus versiones barajadas lo iguala con frecuencia.
+            Primer candidato de la corrida publicada. Su ventana permite comparar proporciones, orden y valores con el modelo
+            de Huánuco y revisar los resultados frente a los dos modelos nulos.
           </p>
           <div className="compare-rows">
-            <div><span>Huánuco (1549)</span><b>(800 + 700) + 500</b><b>(800 + 580) + 500</b></div>
+            <div><span>Huánuco (1549)</span><b>({results.motif.reference.A1} + {results.motif.reference.B1}) + {results.motif.reference.C1}</b><b>({results.motif.reference.A2} + {results.motif.reference.B2}) + {results.motif.reference.C2}</b></div>
             <div className="hl"><span>{top.quipu_id}</span>
               <b>({top.hit.known_sums.A1} + {top.hit.known_sums.B1}) + {top.hit.known_sums.C1}</b>
               <b>({top.hit.known_sums.A2} + {top.hit.known_sums.B2}) + {top.hit.known_sums.C2}</b></div>
           </div>
           <div className="cta">
-            <button className="primary" onClick={() => onExplore(top.ficha_id)}>Abrir su gemelo 3D</button>
+            <button className="primary" onClick={() => onExplore(top.ficha_id)}>Examinar la ficha</button>
             <button onClick={() => onGo('ranking')}>Ver los 5 mejores</button>
             <button onClick={() => onGo('validacion')}>Ver las pruebas de azar</button>
           </div>

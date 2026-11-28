@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import QuipuScene from './components/QuipuScene'
 import Galaxy from './components/Galaxy'
 import AskPanel from './components/AskPanel'
@@ -9,11 +9,39 @@ import { CorpusNullChart } from './components/Charts'
 import { ComponentBars, NullHistogram, PowerGrid } from './components/Charts'
 import { buildColorMap, ROLE_COLORS, type ColorMap } from './lib/colors'
 import { loadColors, loadNulls, loadResults } from './lib/data'
-import { loadFichaCords } from './lib/corpus'
+import { loadFichaCords, REFERENCE_ID } from './lib/corpus'
 import type { Candidate, FichaPayload, Hit, NullSummary, Results, Status } from './lib/types'
 
-const REF = 'QU1001#1'
-type View = 'inicio' | 'explorar' | 'ranking' | 'validacion' | 'galaxia' | 'vision' | 'metodo'
+import Alignment from './components/Alignment'
+import { webGLAvailable } from './lib/webgl'
+import { ruleFromResults, rolePositions, type Role } from './lib/engine'
+import './research.css'
+
+const Measured = lazy(() => import('./components/Measured'))
+const ShuffleLab = lazy(() => import('./components/ShuffleLab'))
+const Reading = lazy(() => import('./components/Reading'))
+const Hypothesis = lazy(() => import('./components/Hypothesis'))
+const Tawantinsuyu = lazy(() => import('./components/Tawantinsuyu'))
+const CorpusWall = lazy(() => import('./components/CorpusWall'))
+const Story = lazy(() => import('./components/Story'))
+const PrintableEvidence = lazy(() => import('./components/PrintableEvidence'))
+
+const REF = REFERENCE_ID
+const views = {
+  inicio: 'Inicio', explorar: 'Explorar fichas', ranking: 'Ranking', validacion: 'Validación',
+  historia: 'Historia', mapa: 'Mapa', muro: 'Muro del corpus', hipotesis: 'Hipótesis',
+  galaxia: 'Galaxia IA', vision: 'Visión', metodo: 'Método',
+} as const
+type View = keyof typeof views | 'evidencia'
+
+function readRoute(): { view: View; id: string } {
+  const [path, rawId] = window.location.hash.slice(1).split('/')
+  const view = path === 'evidencia' || Object.prototype.hasOwnProperty.call(views, path) ? path as View : 'inicio'
+  try {
+    const decoded = rawId ? decodeURIComponent(rawId) : REF
+    return { view, id: /^QU\d+#\d+$/.test(decoded) ? decoded : REF }
+  } catch { return { view, id: REF } }
+}
 
 const STATUS_LABEL: Record<Status, string> = {
   compatible_fuerte: 'Compatible fuerte',
@@ -29,8 +57,19 @@ export default function App() {
   const [results, setResults] = useState<Results | null>(null)
   const [nulls, setNulls] = useState<Record<string, { cords: NullSummary; groups: NullSummary }>>({})
   const [colorMap, setColorMap] = useState<ColorMap>(new Map())
-  const [view, setView] = useState<View>('inicio')
-  const [selected, setSelected] = useState<string>(REF)
+  const [route, setRoute] = useState(readRoute)
+  const { view, id: selected } = route
+  useEffect(() => {
+    const sync = () => setRoute(readRoute())
+    window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    return () => { window.removeEventListener('popstate', sync); window.removeEventListener('hashchange', sync) }
+  }, [])
+  const navigate = (view: View, id = selected) => {
+    const hash = '#' + view + (view === 'explorar' || view === 'evidencia' ? '/' + encodeURIComponent(id) : '')
+    if (hash !== window.location.hash) window.history.pushState(null, '', hash)
+    setRoute({ view, id })
+  }
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -46,10 +85,8 @@ export default function App() {
   if (error) return <div className="center">Error: {error}</div>
   if (!results) return <div className="center">Cargando resultados…</div>
 
-  const select = (id: string) => {
-    setSelected(id)
-    setView('explorar')
-  }
+  const select = (id: string) => navigate('explorar', id)
+  const selectedCandidate = results.candidates.find((c) => c.ficha_id === selected)
 
   return (
     <div className="app">
@@ -62,24 +99,31 @@ export default function App() {
           </div>
         </div>
         <nav>
-          {(['inicio', 'explorar', 'ranking', 'validacion', 'galaxia', 'vision', 'metodo'] as View[]).map((v) => (
-            <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>
-              {{ inicio: 'Inicio', explorar: 'Gemelo 3D', ranking: 'Ranking', validacion: 'Validación', galaxia: 'Galaxia IA', vision: 'Visión', metodo: 'Método' }[v]}
+          {Object.entries(views).map(([id, label]) => (
+            <button key={id} aria-current={view === id ? 'page' : undefined} className={view === id ? 'active' : ''} onClick={() => navigate(id as View)}>
+              {label}
             </button>
           ))}
         </nav>
       </header>
-      <main>
-        {view === 'inicio' && <Home results={results} colorMap={colorMap} onExplore={select} onGo={setView} />}
+      <main><Suspense fallback={<div className="center" role="status">Abriendo la vista…</div>}>
+        {view === 'inicio' && <Home results={results} colorMap={colorMap} onExplore={select} onGo={navigate} />}
         {view === 'explorar' && (
-          <Explorer results={results} nulls={nulls} colorMap={colorMap} selected={selected} onSelect={setSelected} />
+          <Explorer key={selected} results={results} nulls={nulls} colorMap={colorMap} selected={selected} onSelect={select} onPrint={() => navigate('evidencia', selected)} />
         )}
         {view === 'ranking' && <Ranking results={results} onSelect={select} />}
         {view === 'validacion' && <Validation results={results} nulls={nulls} onSelect={select} />}
         {view === 'galaxia' && <Galaxy onSelect={select} />}
         {view === 'vision' && <Vision colorMap={colorMap} />}
         {view === 'metodo' && <Method results={results} />}
-      </main>
+        {view === 'hipotesis' && <Hypothesis results={results} onSelect={select} />}
+        {view === 'mapa' && <Tawantinsuyu results={results} onSelect={select} />}
+        {view === 'muro' && <CorpusWall results={results} colors={colorMap} onSelect={select} />}
+        {view === 'historia' && <Story results={results} colors={colorMap} onSelect={select} />}
+        {view === 'evidencia' && (selectedCandidate
+          ? <PrintableEvidence candidate={selectedCandidate} results={results} nulls={nulls[selected]} onBack={() => select(selected)} />
+          : <p role="alert">La ficha carece de un resultado evaluable.</p>)}
+      </Suspense></main>
       <footer>
         Datos: Open Quipu (MIT) basado en Open Khipu Repository 2.1.0 · Modelo etnohistórico: A. Rojas ·
         Una coincidencia es evidencia de estructura compatible, no una traducción.
@@ -89,28 +133,33 @@ export default function App() {
 }
 
 function Explorer({
-  results, nulls, colorMap, selected, onSelect,
+  results, nulls, colorMap, selected, onSelect, onPrint,
 }: {
   results: Results
   nulls: Record<string, { cords: NullSummary; groups: NullSummary }>
   colorMap: ColorMap
   selected: string
   onSelect: (id: string) => void
+  onPrint: () => void
 }) {
   const [ficha, setFicha] = useState<FichaPayload | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   useEffect(() => {
     setFicha(null)
     setLoadError(null)
-    loadFichaCords(selected, results.reference_groups)
-      .then(setFicha)
-      .catch((e: Error) => setLoadError(e.message))
+    let active = true
+    void loadFichaCords(selected, results.reference_groups)
+      .then((data) => { if (active) setFicha(data) })
+      .catch((e: Error) => { if (active) setLoadError(e.message) })
+    return () => { active = false }
   }, [selected, results.reference_groups])
 
   const cand = results.candidates.find((c) => c.ficha_id === selected)
   const hit: Hit | null = selected === REF ? results.controls.positive_reference.hit : cand?.hit ?? null
   const [full, setFull] = useState(false)
-  const [mode, setMode] = useState<'3d' | '2d'>('3d')
+  const [mode, setMode] = useState<'3d' | '2d'>('2d')
+  const [canRender] = useState(webGLAvailable)
+  const rule = useMemo(() => ruleFromResults(results), [results])
   const view = useMemo(() => {
     if (!ficha) return null
     const n = ficha.cords.length
@@ -149,7 +198,7 @@ function Explorer({
               <QuipuDiagram cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
             )}
             <div className="mode-toggle">
-              <button className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D realista</button>
+              {canRender && <button className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>Esquema 3D</button>}
               <button className={mode === '2d' ? 'on' : ''} onClick={() => setMode('2d')}>Diagrama de ficha</button>
             </div>
             {(view.focused || full) && (
@@ -175,6 +224,12 @@ function Explorer({
         {hit && <HitPanel hit={hit} cand={cand} nulls={nulls[selected]} isRef={selected === REF} />}
         <AskPanel fichaId={selected} />
       </aside>
+      <div className="explorer-research">
+        {cand && <Alignment reference={results.controls.positive_reference.hit} candidate={cand.hit} label={cand.quipu_id + ' · ' + (cand.okr_id ?? '')} />}
+        <Measured fichaId={selected} colors={colorMap} />
+        {ficha && hit && <ShuffleLab cords={ficha.cords} rule={rule} colors={colorMap} />}
+        {cand && <Reading candidate={cand} onPrint={onPrint} />}
+      </div>
     </div>
   )
 }
@@ -188,7 +243,11 @@ function HitPanel({
   isRef: boolean
 }) {
   const s = hit.known_sums
-  const lb = (v: number | null) => (v === null ? '?' : `${hit.sums_are_lower_bounds ? '≥' : ''}${v}`)
+  const incomplete = (role: Role) => {
+    const interval = rolePositions(hit, role)
+    return interval !== null && hit.missing_positions.some((i) => i >= interval[0] && i <= interval[1])
+  }
+  const lb = (role: Role) => s[role] === null ? '—' : (incomplete(role) ? '≥' : '') + s[role]
   const t1 = (s.A1 ?? 0) + (s.B1 ?? 0) + (s.C1 ?? 0)
   const t2 = (s.A2 ?? 0) + (s.B2 ?? 0) + (s.C2 ?? 0)
   return (
@@ -200,15 +259,14 @@ function HitPanel({
       <div className="blocks">
         <div>
           <span>Bloque 1</span>
-          <b>({lb(s.A1)} + {lb(s.B1)}) + {lb(s.C1)}</b>
-          <em>= {t1}</em>
+          <b>({lb('A1')} + {lb('B1')}) + {lb('C1')}</b>
+          <em>{['A1', 'B1', 'C1'].some((r) => incomplete(r as Role)) ? '≥' : '='} {t1}</em>
         </div>
         <div>
           <span>Bloque 2</span>
-          <b>({lb(s.A2)} + {lb(s.B2)}) + {lb(s.C2)}</b>
-          <em>= {t2}</em>
+          <b>({lb('A2')} + {lb('B2')}) + {lb('C2')}</b>
+          <em>{['A2', 'B2', 'C2'].some((r) => incomplete(r as Role)) ? '≥' : '='} {t2}</em>
         </div>
-        <div className="ref-line">Huánuco: (800 + 700) + 500 = 2000 · (800 + 580) + 500 = 1880</div>
       </div>
       <div className="kpis">
         <div><span>Puntaje</span><b>{hit.score.toFixed(3)}</b></div>
@@ -216,6 +274,8 @@ function HitPanel({
         {cand && <div><span>E-value</span><b>{cand.e_value.toFixed(2)}</b></div>}
         {cand && <div><span>q (BH)</span><b>{fmtP(cand.q_cords)}</b></div>}
         {cand && <div><span>p grupos</span><b>{fmtP(cand.p_groups)}</b></div>}
+        {cand && <div><span>q grupos</span><b>{fmtP(cand.q_groups)}</b></div>}
+        {cand?.specificity?.specificity != null && <div><span>Motivos señuelo superados ({cand.specificity.decoys})</span><b>{Math.round(cand.specificity.specificity * 100)} %</b></div>}
         {cand && <div><span>Estabilidad top-5</span><b>{Math.round(cand.stability_top5 * 100)} %</b></div>}
       </div>
       <ComponentBars components={hit.components} />
@@ -254,16 +314,19 @@ function HitPanel({
 }
 
 function Ranking({ results, onSelect }: { results: Results; onSelect: (id: string) => void }) {
-  const rows = results.candidates.filter((c) => c.status !== 'no_evaluable').slice(0, 40)
+  const [search, setSearch] = useState('')
+  const [limit, setLimit] = useState(40)
+  const rows = results.candidates.filter((c) => [c.ficha_id, c.okr_id, c.provenance, c.museum]
+    .some((v) => v?.toLowerCase().includes(search.trim().toLowerCase())))
   const [c5, c6] = [results.candidates[4], results.candidates[5]]
   return (
     <div className="page">
       <h2>Ranking de candidatos</h2>
       <p className="muted">
-        Orden: estado (significancia frente a los dos modelos nulos) → puntaje ajustado por completitud y resolución →
-        p-valor. Los valores ausentes nunca se cuentan como cero.
+        Orden por estado, puntaje ajustado y p de cuerdas. El estado fuerte usa el nulo de cuerdas y la prueba de especificidad. El nulo de grupos se informa por separado.
       </p>
-      {c5 && c6 && (
+      <label>Buscar por QU, KH, procedencia o colección <input className="finder" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(40) }} /></label>
+      {c5 && c6 && !search && (
         <div className="compare">
           <h3>¿Por qué el 5.º y no el 6.º?</h3>
           <div className="cmp-grid">
@@ -279,7 +342,7 @@ function Ranking({ results, onSelect }: { results: Results; onSelect: (id: strin
           <p className="muted small">{explainSwap(c5, c6)}</p>
         </div>
       )}
-      <table className="rank">
+      <div className="research-scroll"><table className="rank">
         <thead>
           <tr>
             <th>#</th><th>Quipu</th><th>KH</th><th>Procedencia</th><th>Estado</th><th>Puntaje</th>
@@ -287,9 +350,9 @@ function Ranking({ results, onSelect }: { results: Results; onSelect: (id: strin
           </tr>
         </thead>
         <tbody>
-          {rows.map((c) => (
+          {rows.slice(0, limit).map((c) => (
             <tr key={c.ficha_id} onClick={() => onSelect(c.ficha_id)}>
-              <td>{c.rank}</td><td>{c.quipu_id}</td><td>{c.okr_id}</td><td>{c.provenance ?? '—'}</td>
+              <td>{c.rank}</td><td><button onClick={(e) => { e.stopPropagation(); onSelect(c.ficha_id) }}>{c.quipu_id}</button></td><td>{c.okr_id}</td><td>{c.provenance ?? '—'}</td>
               <td><i className={`dot ${c.status}`} /> {STATUS_LABEL[c.status]}</td>
               <td>{c.score.toFixed(3)}</td><td>{Math.round(c.window_completeness * 100)} %</td>
               <td>{fmtP(c.p_cords)}</td><td>{fmtP(c.q_cords)}</td><td>{c.e_value.toFixed(2)}</td>
@@ -297,7 +360,8 @@ function Ranking({ results, onSelect }: { results: Results; onSelect: (id: strin
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
+      {limit < rows.length && <button onClick={() => setLimit((n) => n + 40)}>Ver más candidatos</button>}
     </div>
   )
 }
@@ -305,7 +369,6 @@ function Ranking({ results, onSelect }: { results: Results; onSelect: (id: strin
 function explainSwap(a: Candidate, b: Candidate): string {
   const reasons: string[] = []
   if (a.status !== b.status) reasons.push(`el 5.º es «${STATUS_LABEL[a.status]}» y el 6.º «${STATUS_LABEL[b.status]}»`)
-  if (a.p_groups <= 0.05 && b.p_groups > 0.05) reasons.push('sólo el 5.º supera la mezcla de grupos')
   if (a.score > b.score) reasons.push(`mayor puntaje ajustado (${a.score.toFixed(3)} vs ${b.score.toFixed(3)})`)
   if (b.window_completeness < a.window_completeness) reasons.push('el 6.º tiene más valores ausentes')
   return reasons.length ? `Cambia el orden: ${reasons.join('; ')}.` : 'Ambos están empatados en estado; decide el puntaje ajustado.'
@@ -327,7 +390,8 @@ function Validation({
       <h2>¿Regularidad o coincidencia?</h2>
       <div className="kpis wide">
         <div><span>Fichas evaluadas</span><b>{c.fichas_evaluables}</b></div>
-        <div><span>No evaluables (&lt; 4 grupos)</span><b>{c.fichas_no_evaluables}</b></div>
+        <div><span>No evaluables</span><b>{c.fichas_no_evaluables}</b></div>
+        <div><span>Escaneadas</span><b>{c.fichas_escaneadas ?? c.fichas_evaluables}</b></div>
         <div><span>p ≤ 0.05 esperadas por azar</span><b>{c.expected_by_chance_p05}</b></div>
         <div><span>p ≤ 0.05 observadas</span><b>{c.observed_p05}</b></div>
         <div><span>Significativas (q ≤ 0.10)</span><b>{c.significant_cords_q10}</b></div>
@@ -401,7 +465,7 @@ function Method({ results }: { results: Results }) {
         <li>Ventanas de 4 grupos contiguos A₁ B₁ A₂ B₂ + par de cuerdas C₁ C₂ en las 16 posiciones siguientes.</li>
         <li>Siete componentes ponderados: balance, proporción A/(A+B), A₂=A₁, proporción de C, C₂=C₁, eco de color y subsidiarias.</li>
         <li>Puntaje × completitud × resolución: los vacíos nunca son ceros y las sumas pequeñas pesan menos.</li>
-        <li>Dos modelos nulos (mezcla de cuerdas y mezcla de grupos, 999 permutaciones), q-valores BH y E-values.</li>
+        <li>Modelos nulos con {results.corpus.n_perm_cords ?? results.controls.positive_reference.null_cords.n_perm} mezclas de cuerdas y {results.corpus.n_perm_groups ?? results.controls.positive_reference.null_groups.n_perm} mezclas de grupos. Se publican p, q de Benjamini–Hochberg y E-values del corpus.</li>
         <li>Controles: positivo (QU1001), gemelos sintéticos (potencia), falsos positivos y estabilidad del ranking.</li>
       </ol>
       <p className="muted">

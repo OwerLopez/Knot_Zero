@@ -12,15 +12,21 @@ Uso:  uvicorn knotzero.api.app:app --port 8000
 from __future__ import annotations
 
 import json
+import logging
+import re
+import sqlite3
 from functools import lru_cache
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from knotzero import __version__
 from knotzero.config import PATHS
+
+log = logging.getLogger(__name__)
 
 app = FastAPI(title="KnotZero API", version=__version__)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
@@ -103,6 +109,66 @@ def ask(req: AskRequest) -> dict:
         return get_assistant().ask(req.question, req.ficha_id).to_dict()
     except Exception as e:  # errores del proveedor no deben tumbar la demo
         raise HTTPException(502, f"asistente no disponible: {e}") from e
+
+
+
+def _normalized_id(fid: str) -> str:
+    match = re.fullmatch(r"(QU\d+)(?:#([1-9]\d*))?", fid.upper())
+    if not match:
+        raise HTTPException(404, "Identificador de ficha inválido.")
+    return f"{match[1]}#{match[2] or 1}"
+
+
+def _candidate(fid: str) -> tuple[dict, dict]:
+    fid = _normalized_id(fid)
+    results = _results()
+    record = next((c for c in results["candidates"] if c["ficha_id"] == fid), None)
+    if record is None:
+        raise HTTPException(404, "La ficha carece de un resultado evaluable en esta corrida.")
+    return record, results
+
+
+@app.get("/api/fichas/{fid}/measured")
+def measured(fid: str) -> dict:
+    from knotzero.data.measured import load_measured
+
+    try:
+        return load_measured(_normalized_id(fid))
+    except sqlite3.Error as error:
+        log.warning("No se pudo leer Large: %s", error)
+        raise HTTPException(503, "Edición Large no disponible en el servidor.") from error
+
+
+@app.post("/api/fichas/{fid}/reading")
+def reading(fid: str) -> dict:
+    from knotzero.ai.reading import generate_reading
+
+    candidate, results = _candidate(fid)
+    try:
+        return generate_reading(candidate, results["meta"]["generated_at"])
+    except (FileNotFoundError, ValueError, RuntimeError) as error:
+        raise HTTPException(503, str(error)) from error
+    except Exception as error:
+        log.warning("Falló la lectura etnohistórica: %s", error)
+        raise HTTPException(502, "El proveedor no pudo generar una lectura citada.") from error
+
+
+@app.get("/api/fichas/{fid}/evidence.pdf")
+def evidence_pdf(fid: str) -> Response:
+    from knotzero.data.measured import load_measured
+    from knotzero.evidence import candidate_pdf
+
+    candidate, results = _candidate(fid)
+    path = PATHS.web_data / "nulls.json"
+    nulls = json.loads(path.read_text(encoding="utf-8")).get(candidate["ficha_id"]) if path.exists() else None
+    try:
+        measurements = load_measured(candidate["ficha_id"])
+    except sqlite3.Error:
+        measurements = None
+    pdf = candidate_pdf(candidate, results, nulls, measurements)
+    filename = "knotzero-" + candidate["ficha_id"].replace("#", "-") + ".pdf"
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 _dist = PATHS.root / "web" / "dist"

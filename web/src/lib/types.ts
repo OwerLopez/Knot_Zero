@@ -50,6 +50,7 @@ export interface Candidate {
   p_groups: number
   q_groups: number
   stability_top5: number
+  specificity?: { specificity: number; decoys: number } | null
   status: Status
   color_structure?: {
     pattern_similarity: number
@@ -100,6 +101,11 @@ export interface Results {
   motif: Record<string, unknown> & { reference: Record<string, number> }
   corpus: {
     fichas_total: number
+    inventory_entries?: number
+    fichas_escaneadas?: number
+    n_perm_cords?: number
+    n_perm_groups?: number
+    significant_groups_q10?: number
     fichas_evaluables: number
     fichas_no_evaluables: number
     pendants_total: number

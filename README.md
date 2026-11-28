@@ -2,7 +2,7 @@
 
 # KnotZero
 
-### Búsqueda estadística del registro de Huánuco (1549) en 600 quipus arqueológicos
+### Búsqueda de la estructura de Huánuco (1549) en el inventario oficial Open Quipu
 
 **QuipuBLAST** lleva a los quipus la lógica con la que la genética encuentra un gen dentro de un
 genoma: localiza una estructura y demuestra, con miles de pruebas de azar, si lo encontrado es
@@ -40,8 +40,8 @@ real o coincidencia.
 * **El hallazgo.** **QU0477 (KH0492), del centro administrativo inca de Incahuasi:**
   `(944 + 681) + 518 · (788 + 658) + 508`, con eco de color y subsidiarias como en el modelo, estable
   en el 94 % de las variaciones de parámetros.
-* **La garantía.** El método recupera un Huánuco escondido en fichas reales en el 90 % de los
-  casos aun con 20 % de ruido, con 0 % de falsos positivos en fichas barajadas.
+* **Validación.** El experimento sintético varía el ruido y la cantidad de valores ausentes. La calibración
+  informa la frecuencia observada de alarmas en fichas barajadas frente a la tasa nominal.
 
 <!-- RESULTS:START -->
 ## Resultados
@@ -49,23 +49,23 @@ real o coincidencia.
 > Corrida reproducible (semilla fija) · generado automáticamente desde `artifacts/results.json`.
 
 * **371** fichas evaluadas de 587 (216 no evaluables por tener menos de 4 grupos).
-* **Control positivo:** QU1001 obtiene puntaje 1.00 y supera a sus mezclas (p = 0.001 cuerdas · 0.002 grupos).
+* **Control positivo:** QU1001 obtiene puntaje 1.00 y supera a sus mezclas (p = <0.001 cuerdas · 0.002 grupos).
 * **Potencia:** un gemelo de Huánuco escondido en 100 fichas reales se recupera en el 98% de los casos aun con 10% de ruido.
 * **Calibración:** en 355 fichas reales barajadas, la fracción con p ≤ 0.05 es 4.2% (esperado 5 %, margen ±1,1 pts); con p ≤ 0.01 es 1.1%. Los p-valores no exageran.
 * **Datos verificados por nudos:** cada valor de las ventanas del top 5 coincide con la suma de sus nudos en la edición Large (0 discrepancias en todo el corpus).
 * **No es casualidad:** por azar esperaríamos ~18.6 fichas con p ≤ 0.05; observamos **72**; 24 sobreviven la corrección BH (q ≤ 0.10).
-* Estados: Compatible fuerte 3, Compatible 11, Parecido, no significativo 32, No compatible 325, No evaluable 216.
-* **Misma regla, corpus real vs barajado (puntaje ≥ 0.60):** 46 fichas en el corpus real; en 999 corpus barajados, media 14.32 y máximo 24 (p = 0.001).
-* **Misma regla, corpus real vs barajado (puntaje ≥ 0.75):** 7 fichas en el corpus real; en 999 corpus barajados, media 1.93 y máximo 6 (p = 0.001).
+* Estados: Compatible fuerte 3, Compatible 10, Parecido, no significativo 33, No compatible 325, No evaluable 216.
+* **Misma regla, corpus real vs barajado (puntaje ≥ 0.60):** 46 fichas en el corpus real; en 4999 corpus barajados, media 14.22 y máximo 24 (p = <0.001).
+* **Misma regla, corpus real vs barajado (puntaje ≥ 0.75):** 7 fichas en el corpus real; en 4999 corpus barajados, media 1.93 y máximo 7 (p = <0.001).
 
 ### Los cinco quipus que mejor representan el modelo
 
 | # | Quipu | KH | Procedencia | Bloques (A+B)+C | Puntaje | E-value | p grupos | Estab. top-5 | Patrón de color |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.06 | 0.021 | 94% | 52% |
-| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.11 | 0.003 | 96% | 37% |
+| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.07 | 0.021 | 94% | 52% |
+| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.12 | 0.003 | 96% | 37% |
 | 3 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 1.93 | 0.008 | 32% | 41% |
-| 4 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.79 | 0.007 | 57% | 44% |
+| 4 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% | 44% |
 | 5 | QU0212 | KH0218 | probably Central Coast Late Period | (114 + 114) + 2 · (124 + 112) + 2 | 0.735 | 2.33 | 0.019 | 4% | 37% |
 
 Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con valores ausentes (cota inferior).
@@ -78,7 +78,7 @@ Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con 
 |:---:|---|---|---|
 | **1** | ¿Qué quipus presentan patrones compatibles? | Escaneo exhaustivo con 7 componentes estructurales, numéricos y cromáticos; estado explícito por ficha, incluidas las no evaluables. | [`artifacts/results.json`](artifacts/results.json), [Uso del corpus](docs/USO_DEL_CORPUS.md) |
 | **2** | ¿Cuáles son los cinco mejores y por qué? | Ranking explicable: puntaje desglosado, completitud, E-value, dos nulos y estabilidad del top 5; la web explica por qué el 5.º supera al 6.º. | Vista *Ranking* |
-| **3** | ¿Cómo demostrar que no es coincidencia? | Mezcla de cuerdas (pedida en las bases) y de grupos, 999 → 19 999 permutaciones adaptativas, BH-FDR, control positivo, gemelos sintéticos y tasa de falsos positivos. | Vista *Validación*, [Método](docs/METODO.md) |
+| **3** | ¿Cómo demostrar que no es coincidencia? | Mezcla de cuerdas (pedida en las bases) y de grupos, presupuestos fijos por modelo nulo, BH-FDR, control positivo, gemelos sintéticos y tasa de falsos positivos. | Vista *Validación*, [Método](docs/METODO.md) |
 
 ## Producto
 
@@ -88,7 +88,7 @@ Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con 
 <td width="50%"><img src="docs/img/diagrama.png" alt="Diagrama de ficha"/><br/><b>Diagrama de ficha.</b> La misma gramática que la ficha oficial: orden registrado, valores, códigos Ascher, subsidiarias, espaciado <code>group_spacing_cm</code>, valores ausentes y llaves de bloques.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/img/validacion.png" alt="Validación"/><br/><b>Validación.</b> La misma regla aplicada al corpus real y a 999 corpus barajados (46 vs. media 14), control positivo con QU1001 y matriz de potencia.</td>
+<td colspan="2"><img src="docs/img/validacion.png" alt="Validación"/><br/><b>Validación.</b> La misma regla aplicada al corpus real y a corpus barajados, control positivo con QU1001 y matriz de potencia.</td>
 </tr>
 <tr>
 <td><img src="docs/img/ranking.png" alt="Ranking"/><br/><b>Ranking explicable.</b> Estado, puntaje, completitud, p, q, E-value, nulo de grupos y estabilidad.</td>
@@ -118,7 +118,7 @@ flowchart LR
 | **Invariancia de escala** | Sólo proporciones: un quipu puede contar decenas o miles. |
 | **Ausente ≠ 0** | Sumas como cotas inferiores, completitud visible, contratos de datos que detienen el pipeline si un vacío se convierte en cero. |
 | **Poca resolución, poca evidencia** | Factor de resolución: `3 + 3` no pesa lo mismo que `944 + 681`. |
-| **Significancia honesta** | p de Phipson & Smyth (nunca cero), BH-FDR sobre 408 pruebas, E-values, refinamiento adaptativo. |
+| **Significancia honesta** | p de Phipson & Smyth (nunca cero), BH-FDR sobre fichas elegibles, E-values con los nulos específicos de cada ficha. |
 | **Robustez** | 200 corridas con pesos y tolerancias perturbados; se reporta la frecuencia en el top 5. |
 
 Detalle completo en **[docs/METODO.md](docs/METODO.md)**.
@@ -167,7 +167,7 @@ flowchart LR
 | **Ingeniería de datos** | DuckDB · Parquet (zstd) · SQL por capas · Pandera · Dagster | Lakehouse reproducible bronze → silver → gold; manifiesto SHA-256 de cada fuente fijada a un commit; contratos que fallan en vez de producir resultados sobre datos inválidos. |
 | **Motor estadístico** | NumPy vectorizado · SciPy | Un mismo kernel puntúa el orden real (B = 1) y lotes de miles de permutaciones; 408 fichas en ~0,1 s. |
 | **Machine learning** | PyTorch (CUDA) · UMAP · MLflow · LanceDB | Transformer autosupervisado (modelado enmascarado de valores y colores) como **señal secundaria**; experimentos trazables e índice vectorial consultable. |
-| **IA generativa** | Gemini · TF-IDF + embeddings | RAG correctivo con evaluación de relevancia, reescritura de consulta y negativa explícita; **ninguna cifra sin respaldo llega al usuario**. |
+| **IA generativa** | Gemini · TF-IDF + embeddings | RAG correctivo con evaluación de relevancia, reescritura de consulta y negativa explícita; las cifras de evidencia se muestran directamente desde el motor. |
 | **Agentes** | Model Context Protocol | Herramientas verificables (`scan_ficha`, `permutation_test`, `top_candidates`) para cualquier agente. |
 | **Visión** | OpenCV · CIELAB · Needleman–Wunsch | Detección de cuerdas por líneas de barrido y alineamiento de la secuencia de colores con el registro. |
 | **Producto** | React 19 · TypeScript · Three.js · FastAPI · Vercel | Render físico (fibra torcida, nudos decimales, oclusión ambiental); las cuerdas se leen **en vivo desde las fuentes oficiales**. |
@@ -192,6 +192,35 @@ pip install -e ".[dev,api,ml,ai,vision,orchestration]"
 | `cd web && npm i && npm run dev` | Web en `:5173` con proxy a la API | — |
 | `dagster dev -f orchestration/definitions.py` | Linaje de assets en `:3000` | — |
 | `python -m knotzero.mcp_server` | Servidor MCP por stdio | — |
+
+## Mesa de evidencia
+
+- **Explorar fichas.** El alineamiento une roles entre Huánuco y cada candidato. El plano y el gemelo
+  medido consultan la edición Large fijada por el manifiesto local. El visor señala los intervalos de
+  anclaje, los datos ausentes y las discrepancias. QU1001 conserva su diagrama ilustrativo.
+- **Validación interactiva.** «Barajar» ejecuta permutaciones de cuerdas en un Web Worker e informa
+  el p de Monte Carlo al completar la muestra elegida. «Hipótesis» recalcula el orden por puntaje
+  con la tolerancia, la completitud o una suma exacta seleccionadas por el usuario.
+- **Historia, mapa y muro.** El recorrido animado dura 90 segundos. El mapa consulta servicios GIS
+  oficiales del Proyecto Qhapaq Ñan, OCHA e INEI/SERFOR. El muro toma sus entradas del inventario y
+  dibuja esquemas a partir de las cuerdas de Medium.
+- **Lecturas y PDF.** La API genera la lectura por candidato con páginas citadas de Rojas y Murra.
+  El PDF incluye el alineamiento, pruebas de azar y el cotejo cuerda por cuerda. La vista imprimible
+  funciona también en un despliegue estático.
+
+Para ejecutar la experiencia completa, instala los extras `api,ai`, ejecuta `knotzero all` y
+`knotzero ocr`, compila la web con `npm ci` y `npm run build` desde `web/` y sirve ambos con
+`uvicorn knotzero.api.app:app`. La lectura requiere `GEMINI_API_KEY` y las páginas OCR de Murra.
+Si Frontend y FastAPI están desplegados por separado, configura `VITE_API_URL` durante la
+compilación de la web. La configuración estática de Vercel sirve la búsqueda, la simulación,
+el mapa, la historia, el muro y la vista imprimible. El visor medido, la lectura y el PDF
+descargable se conectan a FastAPI.
+
+Prueba de paridad en `web/` con `npm run test:engine` y Node 22 o superior. Usa los CSV
+oficiales y comprueba puntuación, sumas, posiciones y elegibilidad contra la corrida Python
+publicada. Consulta [la edición del corpus fijada](https://github.com/open-quipu/quipus/tree/00f56d77fd021ead55177dd046c34340638c2609/large)
+y [las capas de Qhapaq Ñan](https://www.arcgis.com/home/item.html?id=1876015332a5453b976b3a847ed453c8).
+
 
 ## Estructura
 
