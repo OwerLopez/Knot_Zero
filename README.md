@@ -1,20 +1,52 @@
-# KnotZero · QuipuBLAST
+<div align="center">
 
-**Búsqueda estadística de la firma del Quipu de Huánuco (1549) en 600 quipus arqueológicos,
-con gemelos digitales 3D.**
+# KnotZero
 
-**Demo en vivo: https://knotzero-quipu.vercel.app** · Repositorio: https://github.com/OwerLopez/KnotZero
+### Búsqueda estadística del registro de Huánuco (1549) en 600 quipus arqueológicos
 
-> Hackatón Global del Quipu 2026 · pregunta principal: **Nivel 2** (los cinco quipus que mejor
-> representan el género del modelo y su evidencia), con respuesta integrada a los niveles 1 y 3.
+**QuipuBLAST** lleva a los quipus la lógica con la que la genética encuentra un gen dentro de un
+genoma: localiza una estructura y demuestra, con miles de pruebas de azar, si lo encontrado es
+real o coincidencia.
 
-KnotZero lleva a los quipus una idea probada en otra ciencia: igual que **BLAST** busca un gen en
-un genoma y dice si la coincidencia es real o casual (*E-value*), **QuipuBLAST** busca la estructura
-de Huánuco — dos bloques `(A + B) + C` — en cada ficha del corpus y mide, con permutaciones, si lo
-encontrado supera al azar.
+[![Demo](https://img.shields.io/badge/demo-knotzero--quipu.vercel.app-f4d03f?style=for-the-badge)](https://knotzero-quipu.vercel.app)
+[![CI](https://img.shields.io/github/actions/workflow/status/OwerLopez/KnotZero/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/OwerLopez/KnotZero/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/licencia-MIT-48c9b0?style=for-the-badge)](LICENSE)
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-lakehouse-FFF000?logo=duckdb&logoColor=black)
+![PyTorch](https://img.shields.io/badge/PyTorch-CUDA-EE4C2C?logo=pytorch&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-CRAG-8E75B2?logo=googlegemini&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Three.js](https://img.shields.io/badge/Three.js-3D-000000?logo=threedotjs&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![Dagster](https://img.shields.io/badge/Dagster-linaje-4F43DD)
+
+**Hackatón Global del Quipu 2026 · Cusco** · Pregunta principal: **Nivel 2** · responde también los niveles 1 y 3
+
+<img src="docs/img/inicio.png" alt="Portada de KnotZero" width="900"/>
+
+</div>
+
+---
+
+## En 30 segundos
+
+* **El reto.** El modelo etnohistórico de Alejo Rojas propone que el testimonio de 1549 de los
+  chupachos se registró en dos bloques con la misma arquitectura: `(800 + 700) + 500` y
+  `(800 + 580) + 500`. ¿Existen quipus arqueológicos con esa estructura? ¿Cómo saber que no es azar?
+* **La solución.** Un motor de búsqueda local que compara **proporciones** (no números exactos),
+  nunca trata un vacío como cero y somete cada hallazgo a dos modelos nulos con miles de
+  permutaciones, corrección por comparaciones múltiples y E-values.
+* **El hallazgo.** **QU0477 (KH0492), del centro administrativo inca de Incahuasi:**
+  `(944 + 681) + 518 · (788 + 658) + 508`, con eco de color y subsidiarias como en el modelo, estable
+  en el 94 % de las variaciones de parámetros.
+* **La garantía.** El método recupera un Huánuco escondido en fichas reales en el 90 % de los
+  casos aun con 20 % de ruido, con 0 % de falsos positivos en fichas barajadas.
 
 <!-- RESULTS:START -->
-## Resultados (corrida reproducible, semilla fija)
+## Resultados
+
+> Corrida reproducible (semilla fija) · generado automáticamente desde `artifacts/results.json`.
 
 * **408** fichas evaluadas de 587 (179 no evaluables por tener menos de 4 grupos).
 * **Control positivo:** QU1001 obtiene puntaje 1.00 y supera a sus mezclas (p = 0.001 cuerdas · 0.002 grupos).
@@ -35,143 +67,185 @@ encontrado supera al azar.
 Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con valores ausentes (cota inferior).
 <!-- RESULTS:END -->
 
-## Qué responde
+## Cómo responde las tres preguntas
 
-| Pregunta | Cómo la responde KnotZero |
+| Nivel | Pregunta | Respuesta de KnotZero | Evidencia |
+|:---:|---|---|---|
+| **1** | ¿Qué quipus presentan patrones compatibles? | Escaneo exhaustivo con 7 componentes estructurales, numéricos y cromáticos; estado explícito por ficha, incluidas las no evaluables. | [`artifacts/results.json`](artifacts/results.json), [Uso del corpus](docs/USO_DEL_CORPUS.md) |
+| **2** | ¿Cuáles son los cinco mejores y por qué? | Ranking explicable: puntaje desglosado, completitud, E-value, dos nulos y estabilidad del top 5; la web explica por qué el 5.º supera al 6.º. | Vista *Ranking* |
+| **3** | ¿Cómo demostrar que no es coincidencia? | Mezcla de cuerdas (pedida en las bases) y de grupos, 999 → 19 999 permutaciones adaptativas, BH-FDR, control positivo, gemelos sintéticos y tasa de falsos positivos. | Vista *Validación*, [Método](docs/METODO.md) |
+
+## Producto
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/gemelo-3d.png" alt="Gemelo 3D"/><br/><b>Gemelo 3D realista.</b> Fibra torcida, nudos en el sistema decimal posicional, colores Ascher oficiales (ISCC-NBS) y los bloques A₁ B₁ A₂ B₂ + C señalados sobre el quipu.</td>
+<td width="50%"><img src="docs/img/validacion.png" alt="Validación"/><br/><b>Validación.</b> Orden real frente a miles de mezclas, control positivo con QU1001 y matriz de potencia (ruido × faltantes).</td>
+</tr>
+<tr>
+<td><img src="docs/img/ranking.png" alt="Ranking"/><br/><b>Ranking explicable.</b> Estado, puntaje, completitud, p, q, E-value, nulo de grupos y estabilidad.</td>
+<td><img src="docs/img/galaxia.png" alt="Galaxia Quipu2Vec"/><br/><b>Galaxia IA.</b> Embeddings de un Transformer autosupervisado (GPU) proyectados en 3D; vecinos de Huánuco contrastados con el ranking.</td>
+</tr>
+</table>
+
+Además: **Pregúntale al quipu** (asistente con RAG correctivo y guardia numérica) y **Quipu Vision**
+(lectura de cuerdas y colores desde la foto de la réplica).
+
+## Método
+
+```mermaid
+flowchart LR
+  R[Ficha QU1001] -->|deriva| F["Firma en proporciones<br/>A/(A+B) · A₂=A₁ · C/(A+B) · C₂=C₁<br/>balance · eco de color · subsidiarias"]
+  F --> S["QuipuBLAST<br/>ventanas A₁ B₁ A₂ B₂ + par C<br/>en cada ficha"]
+  S --> P["puntaje × completitud × resolución"]
+  P --> N["Nulos por permutación<br/>cuerdas y grupos"]
+  N --> E["p · q (BH) · E-value"]
+  E --> K["Clasificación<br/>compatible fuerte / compatible / ..."]
+  K --> V["Controles: QU1001 · gemelos sintéticos ·<br/>falsos positivos · estabilidad"]
+```
+
+| Principio | Implementación |
 |---|---|
-| **1 · Patrones compatibles** | Escaneo de todas las fichas: 7 componentes estructurales, numéricos y cromáticos, con estado por ficha (`compatible_fuerte`, `compatible`, `parecido_no_significativo`, `no_compatible`, `no_evaluable`). |
-| **2 · Cinco mejores quipus** | Ranking explicable: puntaje desglosado, completitud, E-value, dos modelos nulos y estabilidad del top 5 bajo parámetros perturbados. La web explica por qué el 5.º supera al 6.º. |
-| **3 · ¿Regularidad o coincidencia?** | Mezcla de cuerdas (pedida en las bases) y mezcla de grupos (más exigente), 999 permutaciones, q-valores BH, control positivo con QU1001, gemelos sintéticos para medir potencia y tasa de falsos positivos. |
+| **No forzar los datos** | Cada intervalo objetivo contiene la hipótesis (2 000/2 000) *y* lo registrado (2 000/1 880). |
+| **Invariancia de escala** | Sólo proporciones: un quipu puede contar decenas o miles. |
+| **Ausente ≠ 0** | Sumas como cotas inferiores, completitud visible, contratos de datos que detienen el pipeline si un vacío se convierte en cero. |
+| **Poca resolución, poca evidencia** | Factor de resolución: `3 + 3` no pesa lo mismo que `944 + 681`. |
+| **Significancia honesta** | p de Phipson & Smyth (nunca cero), BH-FDR sobre 408 pruebas, E-values, refinamiento adaptativo. |
+| **Robustez** | 200 corridas con pesos y tolerancias perturbados; se reporta la frecuencia en el top 5. |
+
+Detalle completo en **[docs/METODO.md](docs/METODO.md)**.
 
 ## Arquitectura
 
 ```mermaid
 flowchart LR
   subgraph F[Fuentes oficiales]
-    OQ[Open Quipu<br/>Medium + Large<br/>commit fijado]
-    HU[Ficha QU1001 +<br/>presentación Rojas]
+    OQ[Open Quipu<br/>Medium + Large]
+    HU[QU1001 + presentación<br/>de A. Rojas]
   end
   subgraph D[Ingeniería de datos]
-    B[bronze<br/>copia fiel + SHA-256]
-    S[silver<br/>tipos · ausente ≠ 0]
-    G[gold<br/>colgantes · grupos · fichas · colores]
-    C{{contratos Pandera}}
-    DG[[Dagster<br/>linaje de assets]]
+    B[bronze<br/>SHA-256]
+    S[silver<br/>ausente ≠ 0]
+    G[gold<br/>colgantes · grupos · fichas]
+    C{{contratos<br/>Pandera}}
+    DG[[Dagster]]
   end
-  subgraph M[Motor estadístico]
-    MO[firma derivada de QU1001]
-    Q[QuipuBLAST<br/>búsqueda local vectorizada]
-    N[nulos por permutación adaptativos<br/>p · q BH · E-value]
-    T[controles: QU1001 · gemelos<br/>sintéticos · estabilidad]
+  subgraph M[Motor]
+    Q[QuipuBLAST]
+    N[nulos adaptativos<br/>p · q · E]
+    T[controles]
   end
   subgraph AI[IA]
-    Q2V[Quipu2Vec<br/>Transformer en GPU]
-    ML[(MLflow)]
-    LDB[(LanceDB)]
-    RAG[asistente CRAG Gemini<br/>+ guardia numérica]
+    Q2V[Quipu2Vec<br/>PyTorch CUDA]
+    RAG[CRAG Gemini<br/>+ guardia numérica]
     MCP[servidor MCP]
-    VIS[Quipu Vision<br/>foto → registro]
+    VIS[Quipu Vision]
   end
+  W[Web 3D<br/>React · Three.js]
   API[FastAPI]
-  W[Web 3D<br/>React + Three.js]
-  OQ --> B
+  OQ --> B --> S --> G
   HU --> B
-  B --> S --> G
-  G -.valida.- C
-  DG -.orquesta.- G
-  G --> MO --> Q --> N --> T
-  G --> Q2V --> ML
-  Q2V --> LDB
-  T --> RAG
+  G -.- C
+  DG -.- G
+  G --> Q --> N --> T --> API --> W
+  G --> Q2V --> W
+  T --> RAG --> API
   T --> MCP
-  HU --> VIS
-  T --> API --> W
-  RAG --> API
-  Q2V --> W
-  VIS --> W
+  HU --> VIS --> W
 ```
 
-| Capa | Tecnología | Qué aporta |
+| Capa | Tecnología | Decisión de diseño |
 |---|---|---|
-| Ingeniería de datos | DuckDB, Parquet (zstd), SQL por capas, Pandera, Dagster | Lakehouse bronze/silver/gold reproducible, contratos que impiden leer un vacío como cero, linaje visible, manifiesto SHA-256 de cada fuente. |
-| Motor | NumPy vectorizado, SciPy | Búsqueda local tipo BLAST sobre 408 fichas en 0.1 s; nulos por permutación (999 → 19 999 adaptativas), BH-FDR, E-values. |
-| Validación | Simulación | Control positivo, gemelos sintéticos de Huánuco (potencia), falsos positivos, estabilidad del ranking. |
-| ML | PyTorch (CUDA), UMAP, MLflow, LanceDB | Quipu2Vec: Transformer autosupervisado (modelado enmascarado de valores y colores); galaxia 3D; vecinos de Huánuco como señal secundaria. |
-| IA generativa | Gemini (google-genai), TF-IDF + embeddings | Asistente con RAG correctivo, citas obligatorias y **guardia numérica**: ninguna cifra sin respaldo llega al usuario. |
-| Agentes | Model Context Protocol | Servidor MCP: cualquier agente puede consultar fichas, correr QuipuBLAST y pedir tests de azar. |
-| Visión | OpenCV, CIELAB, Needleman–Wunsch | Lectura de cuerdas y colores desde la foto de la réplica (29 detectadas vs 28 registradas). |
-| Producto | FastAPI, React, TypeScript, Three.js | Gemelo 3D con nudos decimales y colores Ascher oficiales; ranking, validación, galaxia, visión y asistente. |
+| **Ingeniería de datos** | DuckDB · Parquet (zstd) · SQL por capas · Pandera · Dagster | Lakehouse reproducible bronze → silver → gold; manifiesto SHA-256 de cada fuente fijada a un commit; contratos que fallan en vez de producir resultados sobre datos inválidos. |
+| **Motor estadístico** | NumPy vectorizado · SciPy | Un mismo kernel puntúa el orden real (B = 1) y lotes de miles de permutaciones; 408 fichas en ~0,1 s. |
+| **Machine learning** | PyTorch (CUDA) · UMAP · MLflow · LanceDB | Transformer autosupervisado (modelado enmascarado de valores y colores) como **señal secundaria**; experimentos trazables e índice vectorial consultable. |
+| **IA generativa** | Gemini · TF-IDF + embeddings | RAG correctivo con evaluación de relevancia, reescritura de consulta y negativa explícita; **ninguna cifra sin respaldo llega al usuario**. |
+| **Agentes** | Model Context Protocol | Herramientas verificables (`scan_ficha`, `permutation_test`, `top_candidates`) para cualquier agente. |
+| **Visión** | OpenCV · CIELAB · Needleman–Wunsch | Detección de cuerdas por líneas de barrido y alineamiento de la secuencia de colores con el registro. |
+| **Producto** | React 19 · TypeScript · Three.js · FastAPI · Vercel | Render físico (fibra torcida, nudos decimales, oclusión ambiental); las cuerdas se leen **en vivo desde las fuentes oficiales**. |
+
+## Inicio rápido
+
+> Requisitos: Python 3.11+ · Node 20+ · GPU NVIDIA opcional.
+
+```bash
+git clone https://github.com/OwerLopez/KnotZero.git && cd KnotZero
+python -m venv .venv && .venv/Scripts/activate      # Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev,api,ml,ai,vision,orchestration]"
+```
+
+| Comando | Qué hace | Tiempo |
+|---|---|---|
+| `knotzero all` | Descarga fuentes oficiales → lakehouse → QuipuBLAST + nulos + controles → reportes | ~8 min |
+| `knotzero embed` | Entrena Quipu2Vec (GPU), registra en MLflow, indexa en LanceDB | ~1 min |
+| `knotzero vision` | Lee la foto oficial de la réplica de Huánuco | ~5 s |
+| `pytest` | Pruebas del motor, la guardia numérica, la visión y la API | ~5 s |
+| `uvicorn knotzero.api.app:app` | API en `:8000` (requiere `GEMINI_API_KEY` en `.env` para el asistente) | — |
+| `cd web && npm i && npm run dev` | Web en `:5173` con proxy a la API | — |
+| `dagster dev -f orchestration/definitions.py` | Linaje de assets en `:3000` | — |
+| `python -m knotzero.mcp_server` | Servidor MCP por stdio | — |
+
+## Estructura
 
 ```
 src/knotzero/
-  data/        ingest (bronze) · lakehouse DuckDB (silver/gold en SQL) · contratos de datos
-  core/        fichas · firma · QuipuBLAST · nulos · estadística · gemelos sintéticos
-  ml/          Quipu2Vec (PyTorch) + MLflow + LanceDB + UMAP
-  ai/          base de conocimiento · asistente CRAG (Gemini) · guardia numérica
-  vision/      lectura de cuerdas y colores desde fotografías
-  api/         FastAPI (ranking, escaneo y permutación en vivo, asistente)
-  mcp_server.py  herramientas MCP sobre el motor
-  pipeline.py  análisis completo → artifacts/results.json y JSON de la web
-  cli.py       knotzero ingest | build | analyze | embed | vision | report | all
-orchestration/ Dagster (grafo de assets con linaje)
-web/           React + TypeScript + Three.js
-tests/         pytest (motor, guardia numérica, API)
-docs/          método, uso del corpus, referencias
+├── data/          ingest (bronze) · lakehouse DuckDB (silver/gold en SQL) · contratos Pandera
+├── core/          fichas · firma · QuipuBLAST · nulos · estadística · gemelos sintéticos
+├── ml/            Quipu2Vec (PyTorch) · MLflow · LanceDB · UMAP
+├── ai/            base de conocimiento · asistente CRAG (Gemini) · guardia numérica
+├── vision/        lectura de cuerdas y colores desde fotografías
+├── api/           FastAPI
+├── mcp_server.py  herramientas MCP
+├── pipeline.py    análisis de punta a punta
+├── report.py      README y Uso del corpus generados desde los resultados
+└── cli.py         knotzero ingest | build | analyze | embed | vision | report | all
+orchestration/     Dagster
+web/               React + TypeScript + Three.js
+tests/             pytest
+docs/              método · uso del corpus · referencias · guion del pitch
 ```
 
-## Reproducir
+## Calidad e ingeniería
 
-Requisitos: Python 3.11+, Node 20+. GPU NVIDIA opcional (Quipu2Vec cae a CPU sin ella).
-
-```bash
-python -m venv .venv
-.venv/Scripts/activate        # Windows  (Linux/macOS: source .venv/bin/activate)
-pip install -e ".[dev,api,ml,ai,vision,orchestration]"
-knotzero all                  # fuentes oficiales → lakehouse → QuipuBLAST + nulos + controles
-knotzero embed                # Quipu2Vec (GPU) → MLflow, LanceDB, galaxia 3D
-knotzero vision               # lectura de la foto oficial de la réplica
-pytest
-```
-
-```bash
-cp .env.example .env          # agrega GEMINI_API_KEY para el asistente
-uvicorn knotzero.api.app:app --port 8000
-cd web && npm install && npm run dev      # http://localhost:5173 (proxy /api → :8000)
-```
-
-Opcionales: `dagster dev -f orchestration/definitions.py` (linaje en http://localhost:3000) ·
-`python -m knotzero.mcp_server` (servidor MCP por stdio) · `mlflow ui --backend-store-uri sqlite:///data/mlflow.db`.
-
-Los datos oficiales se descargan a `data/` y **no se versionan** (bases, sección 8). La web
-lee las cuerdas en tiempo de ejecución desde las fuentes oficiales; el repositorio sólo contiene
-resultados derivados. Semillas fijas: resultados reproducibles.
+* **Reproducibilidad.** Fuentes fijadas a un commit, SHA-256 registrado, semillas deterministas por
+  ficha; el bloque de resultados de este README se **genera** desde `artifacts/results.json`.
+* **Contratos de datos.** Pandera valida la capa gold; posiciones contiguas, `n_known ≤ n_cords` y
+  `value IS NULL ⇔ NOT value_known`.
+* **Pruebas.** Firma de referencia, invariancia de escala, ausente ≠ 0, p-valores nunca nulos,
+  BH, guardia numérica, alineamiento de visión y API. CI en GitHub Actions con `ruff` + `pytest`.
+* **Gobernanza de datos.** El corpus **no se redistribuye** (bases, sección 8): se descarga de la
+  fuente oficial; la web lo lee en tiempo de ejecución; el repositorio sólo contiene resultados derivados.
+* **Despliegue continuo.** Cada push a `main` publica la web en Vercel.
 
 ## Documentación
 
-* [Método](docs/METODO.md) — formalización del modelo, puntaje, nulos y controles.
-* [Uso del corpus](docs/USO_DEL_CORPUS.md) — qué fichas se usaron, filtros y evidencias.
-* [Referencias](docs/REFERENCIAS.md) — fuentes oficiales y bibliografía con DOI verificados.
+| Documento | Contenido |
+|---|---|
+| [Método](docs/METODO.md) | Formalización del modelo, puntaje, nulos, controles y clasificación. |
+| [Uso del corpus](docs/USO_DEL_CORPUS.md) | Fichas usadas, filtros, evidencias y fichas no evaluables (generado). |
+| [Referencias](docs/REFERENCIAS.md) | Fuentes oficiales y bibliografía con DOI verificados. |
+| [Pitch](docs/PITCH.md) | Guion de 3 minutos y respuestas a preguntas probables. |
 
 ## Límites
 
 * Una coincidencia es **evidencia de una estructura compatible**, no una traducción del quipu ni una
   prueba de que registraba lo mismo.
-* Los grupos se toman de `okr_group_id` del corpus; 179 fichas tienen menos de 4 grupos de
-  colgantes y se reportan como no evaluables, no como negativas.
-* Los valores ausentes nunca se cuentan como cero: las sumas afectadas son cotas inferiores y
-  reducen la completitud del candidato.
-* Los pesos y tolerancias son una elección explícita y pública; por eso se reporta la estabilidad
-  del ranking bajo perturbaciones.
+* 179 fichas tienen menos de 4 grupos de colgantes: se reportan como **no evaluables**, no como negativas.
+* Pesos y tolerancias son explícitos y públicos; su efecto se cuantifica con la estabilidad del ranking.
+* Quipu2Vec y Quipu Vision son señales complementarias; el ranking oficial depende sólo del motor
+  estadístico.
 
 ## Uso de herramientas de IA
 
 Declaración exigida por las bases (sección 9): el equipo usó un asistente de IA generativa como
-apoyo en la escritura de código y documentación. El diseño del método, la interpretación de
+apoyo en la escritura de código y documentación. El diseño del método, la interpretación de los
 resultados y la revisión de cada módulo son del equipo, que puede explicarlos y modificarlos en
-vivo. Ningún resultado numérico es producido por un modelo de lenguaje: todos salen del motor
-determinista y reproducible de este repositorio.
+vivo. Ningún resultado numérico del ranking es producido por un modelo de lenguaje: todos salen del
+motor determinista y reproducible de este repositorio.
 
-## Licencia
+## Créditos y licencia
 
-Código bajo licencia [MIT](LICENSE). Los datos pertenecen a sus fuentes (Open Quipu, MIT; Open
-Khipu Repository 2.1.0) y se descargan desde ellas; no se redistribuyen en este repositorio.
+* Datos: [Open Quipu](https://github.com/open-quipu/quipus) (MIT), basado en
+  [Open Khipu Repository 2.1.0](https://doi.org/10.5281/zenodo.18025748).
+* Modelo etnohistórico y ficha de referencia: Alejo Rojas · Hackatón Global del Quipu 2026.
+* Código bajo licencia [MIT](LICENSE).

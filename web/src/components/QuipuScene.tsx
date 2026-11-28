@@ -1,5 +1,8 @@
 import { Canvas, type ThreeEvent } from '@react-three/fiber'
-import { Bounds, Html, OrbitControls } from '@react-three/drei'
+import { Bounds, ContactShadows, Environment, Html, Lightformer, OrbitControls } from '@react-three/drei'
+import { EffectComposer, N8AO, Vignette, Bloom, SMAA } from '@react-three/postprocessing'
+import RealisticPendants from './RealisticPendants'
+import { feltTexture, fiberTexture } from '../lib/fiber'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { patternColors, ROLE_COLORS, type ColorMap } from '../lib/colors'
@@ -75,12 +78,13 @@ function useInstanced(ref: React.RefObject<THREE.InstancedMesh | null>, inst: In
 }
 
 function Pendants({
-  cords, layout, colorMap, hit, onHover,
+  cords, layout, colorMap, hit, offset, onHover,
 }: {
   cords: CordRow[]
   layout: Layout
   colorMap: ColorMap
   hit: Hit | null
+  offset: number
   onHover: (c: CordRow | null) => void
 }) {
   const segRef = useRef<THREE.InstancedMesh>(null)
@@ -149,45 +153,50 @@ function Pendants({
           </mesh>
         ) : null,
       )}
-      {hit && <Highlights cords={cords} layout={layout} hit={hit} />}
+      {hit && <Highlights cords={cords} layout={layout} hit={hit} offset={offset} />}
     </group>
   )
 }
 
-function Highlights({ cords, layout, hit }: { cords: CordRow[]; layout: Layout; hit: Hit }) {
+function Highlights({ cords, layout, hit, offset, planes = true }: { cords: CordRow[]; layout: Layout; hit: Hit; offset: number; planes?: boolean }) {
   const blocks: { role: Role; a: number; b: number; sum: number | null }[] = (['A1', 'B1', 'A2', 'B2'] as Role[]).map(
     (role, i) => ({
       role, a: hit.group_positions[i][0], b: hit.group_positions[i][1],
       sum: hit.known_sums[role as 'A1'],
     }),
   )
+  const cLabel = hit.c_positions
+    ? `${hit.known_sums.C1 ?? '?'} · ${hit.known_sums.C2 ?? '?'}`
+    : null
   if (hit.c_positions) {
-    hit.c_positions.forEach((p, i) =>
-      blocks.push({ role: 'C', a: p, b: p, sum: hit.known_sums[i === 0 ? 'C1' : 'C2'] }),
-    )
+    const [p1, p2] = hit.c_positions
+    blocks.push({ role: 'C', a: p1, b: p2, sum: null })
   }
   return (
     <group>
       {blocks.map((bl, i) => {
-        const x0 = layout.x[bl.a] - 0.45
-        const x1 = layout.x[bl.b] + 0.45
+        const a = bl.a - offset
+        const b = bl.b - offset
+        if (a < 0 || b >= cords.length) return null
+        const x0 = layout.x[a] - 0.45
+        const x1 = layout.x[b] + 0.45
         const cx = (x0 + x1) / 2
         const w = x1 - x0
-        const missing = cords.slice(bl.a, bl.b + 1).some((c) => !c.known)
+        const missing = cords.slice(a, b + 1).some((c) => !c.known)
         return (
           <group key={i}>
-            <mesh position={[cx, -CORD_LEN / 2, -0.4]}>
+            {planes && <mesh position={[cx, -CORD_LEN / 2, -0.7]}>
               <planeGeometry args={[w, CORD_LEN + 0.6]} />
-              <meshBasicMaterial color={ROLE_COLORS[bl.role]} transparent opacity={0.13} />
-            </mesh>
+              <meshBasicMaterial color={ROLE_COLORS[bl.role]} transparent opacity={0.07} depthWrite={false} />
+            </mesh>}
             <mesh position={[cx, 1.1, 0]}>
-              <boxGeometry args={[w, 0.12, 0.12]} />
-              <meshBasicMaterial color={ROLE_COLORS[bl.role]} />
+              <boxGeometry args={[w, 0.1, 0.1]} />
+              <meshBasicMaterial color={ROLE_COLORS[bl.role]} toneMapped={false} />
             </mesh>
-            <Html position={[cx, 2.1, 0]} center distanceFactor={18} zIndexRange={[10, 0]}>
+            <Html position={[cx, 2.3, 0]} center distanceFactor={44} zIndexRange={[10, 0]}>
               <div className="tag3d" style={{ borderColor: ROLE_COLORS[bl.role] }}>
                 <b style={{ color: ROLE_COLORS[bl.role] }}>{bl.role}</b>
-                <span>{bl.sum === null ? '?' : `${missing ? '≥' : ''}${bl.sum}`}</span>
+                <span>{bl.role === 'C' ? cLabel : bl.sum === null ? '?' : `${missing ? '≥' : ''}${bl.sum}`}</span>
               </div>
             </Html>
           </group>
@@ -198,32 +207,72 @@ function Highlights({ cords, layout, hit }: { cords: CordRow[]; layout: Layout; 
 }
 
 export default function QuipuScene({
-  cords, colorMap, hit,
+  cords, colorMap, hit, offset = 0,
 }: {
   cords: CordRow[]
   colorMap: ColorMap
   hit: Hit | null
+  /** posición del primer colgante mostrado (vista enfocada en la coincidencia) */
+  offset?: number
 }) {
   const layout = useMemo(() => layoutCords(cords), [cords])
   const [hovered, setHovered] = useState<CordRow | null>(null)
+  const realistic = cords.length <= 240
+  const felt = useMemo(() => feltTexture(), [])
+  const primary = useMemo(() => {
+    const w = layout.width + 2.5
+    const pts = [-1.25, w * 0.25, w * 0.5, w * 0.75, w - 1.25].map(
+      (x, i) => new THREE.Vector3(x, 0.15 + Math.sin(i * 1.7) * 0.06, 0),
+    )
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, 0.24, 12, false)
+  }, [layout.width])
+  const primaryTex = useMemo(() => fiberTexture(['#d8c7a8', '#b9a27f'], 'Z'), [])
   return (
     <div className="scene">
-      <Canvas camera={{ position: [0, -4, 40], fov: 40 }} dpr={[1, 2]}>
-        <color attach="background" args={['#0f0d0b']} />
-        <ambientLight intensity={0.65} />
-        <directionalLight position={[10, 20, 25]} intensity={1.4} />
-        <directionalLight position={[-15, -10, 10]} intensity={0.4} />
-        <Bounds fit clip observe margin={1.08} key={cords.length + (hit?.window ?? -1)}>
+      <Canvas shadows camera={{ position: [0, -4, 40], fov: 35 }} dpr={[1, 2]} gl={{ antialias: false }}>
+        <color attach="background" args={['#141312']} />
+        <ambientLight intensity={0.25} />
+        <directionalLight
+          position={[-14, 22, 30]} intensity={2.4} castShadow
+          shadow-mapSize={[2048, 2048]} shadow-camera-left={-60} shadow-camera-right={60}
+          shadow-camera-top={30} shadow-camera-bottom={-30} shadow-bias={-0.0004}
+        />
+        <directionalLight position={[20, -6, 12]} intensity={0.55} color="#ffd9a8" />
+        <Environment resolution={256} frames={1}>
+          <Lightformer form="rect" intensity={2.2} position={[0, 6, 10]} scale={[30, 6, 1]} />
+          <Lightformer form="rect" intensity={0.8} color="#ffcf9a" position={[-12, 0, 6]} scale={[6, 20, 1]} />
+          <Lightformer form="circle" intensity={1.2} position={[10, 4, 8]} scale={4} />
+        </Environment>
+        <Bounds fit clip observe margin={1.08} key={`${offset}:${cords.length}:${hit?.window ?? -1}`}>
           <group position={[-layout.width / 2, CORD_LEN / 2, 0]}>
-            <mesh rotation={[0, 0, Math.PI / 2]} position={[layout.width / 2, 0.15, 0]}>
-              <cylinderGeometry args={[0.24, 0.24, layout.width + 2.5, 12]} />
-              <meshStandardMaterial color="#c9b79c" roughness={0.9} />
+            <mesh geometry={primary} castShadow receiveShadow>
+              <meshPhysicalMaterial map={primaryTex.map} bumpMap={primaryTex.bump} bumpScale={2.5} roughness={0.9}
+                sheen={1} sheenRoughness={0.7} map-repeat={[1, 40]} bumpMap-repeat={[1, 40]} />
             </mesh>
-            <Pendants cords={cords} layout={layout} colorMap={colorMap} hit={hit} onHover={setHovered} />
+            {realistic ? (
+              <RealisticPendants cords={cords} xs={layout.x} colorMap={colorMap} hit={hit}
+                roleOf={(p) => roleOf(p, hit)} onHover={setHovered} />
+            ) : (
+              <Pendants cords={cords} layout={layout} colorMap={colorMap} hit={hit} offset={offset} onHover={setHovered} />
+            )}
+            {realistic && hit && <Highlights cords={cords} layout={layout} hit={hit} offset={offset} planes={false} />}
           </group>
         </Bounds>
-        <OrbitControls makeDefault enableDamping />
+        {/* fondo de fieltro como en la foto de la réplica */}
+        <mesh position={[0, -2, -1.6]} receiveShadow>
+          <planeGeometry args={[400, 200]} />
+          <meshStandardMaterial map={felt} roughness={1} color="#8a8a8e" />
+        </mesh>
+        <ContactShadows position={[0, -CORD_LEN / 2 - 1.2, 0]} opacity={0.5} scale={120} blur={2.6} far={10} />
+        <OrbitControls makeDefault enableDamping minPolarAngle={0.4} maxPolarAngle={Math.PI - 0.4} />
+        <EffectComposer multisampling={0}>
+          <N8AO aoRadius={0.6} intensity={2.2} distanceFalloff={0.6} halfRes />
+          <Bloom intensity={0.35} luminanceThreshold={0.9} mipmapBlur />
+          <SMAA />
+          <Vignette offset={0.25} darkness={0.6} />
+        </EffectComposer>
       </Canvas>
+      <div className="scene-badge">{realistic ? 'Render realista · fibra torcida y nudos decimales' : 'Modo rápido (ficha extensa)'}</div>
       <div className="scene-hud">
         {hovered ? (
           <>

@@ -48,7 +48,9 @@ def results_block(res: dict) -> str:
     ref = res["controls"]["positive_reference"]
     pa = res["controls"]["power_analysis"]
     best = max(pa["grid"], key=lambda g: (g["noise"], -g["missing"]) if g["recall"] >= 0.9 else (-1, 0))
-    return f"""## Resultados (corrida reproducible, semilla fija)
+    return f"""## Resultados
+
+> Corrida reproducible (semilla fija) · generado automáticamente desde `artifacts/results.json`.
 
 * **{c['fichas_evaluables']}** fichas evaluadas de {c['fichas_total']} ({c['fichas_no_evaluables']} no evaluables por tener menos de 4 grupos).
 * **Control positivo:** QU1001 obtiene puntaje {ref['hit']['score']:.2f} y supera a sus mezclas (p = {_p(ref['null_cords']['p_value'])} cuerdas · {_p(ref['null_groups']['p_value'])} grupos).

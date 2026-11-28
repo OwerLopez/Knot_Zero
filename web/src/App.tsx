@@ -3,6 +3,7 @@ import QuipuScene from './components/QuipuScene'
 import Galaxy from './components/Galaxy'
 import AskPanel from './components/AskPanel'
 import Vision from './components/Vision'
+import Home from './components/Home'
 import { ComponentBars, NullHistogram, PowerGrid } from './components/Charts'
 import { buildColorMap, ROLE_COLORS, type ColorMap } from './lib/colors'
 import { loadColors, loadNulls, loadResults } from './lib/data'
@@ -10,7 +11,7 @@ import { loadFichaCords } from './lib/corpus'
 import type { Candidate, FichaPayload, Hit, NullSummary, Results, Status } from './lib/types'
 
 const REF = 'QU1001#1'
-type View = 'explorar' | 'ranking' | 'validacion' | 'galaxia' | 'vision' | 'metodo'
+type View = 'inicio' | 'explorar' | 'ranking' | 'validacion' | 'galaxia' | 'vision' | 'metodo'
 
 const STATUS_LABEL: Record<Status, string> = {
   compatible_fuerte: 'Compatible fuerte',
@@ -26,7 +27,7 @@ export default function App() {
   const [results, setResults] = useState<Results | null>(null)
   const [nulls, setNulls] = useState<Record<string, { cords: NullSummary; groups: NullSummary }>>({})
   const [colorMap, setColorMap] = useState<ColorMap>(new Map())
-  const [view, setView] = useState<View>('explorar')
+  const [view, setView] = useState<View>('inicio')
   const [selected, setSelected] = useState<string>(REF)
   const [error, setError] = useState<string | null>(null)
 
@@ -59,14 +60,15 @@ export default function App() {
           </div>
         </div>
         <nav>
-          {(['explorar', 'ranking', 'validacion', 'galaxia', 'vision', 'metodo'] as View[]).map((v) => (
+          {(['inicio', 'explorar', 'ranking', 'validacion', 'galaxia', 'vision', 'metodo'] as View[]).map((v) => (
             <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>
-              {{ explorar: 'Gemelo 3D', ranking: 'Ranking', validacion: 'Validación', galaxia: 'Galaxia IA', vision: 'Visión', metodo: 'Método' }[v]}
+              {{ inicio: 'Inicio', explorar: 'Gemelo 3D', ranking: 'Ranking', validacion: 'Validación', galaxia: 'Galaxia IA', vision: 'Visión', metodo: 'Método' }[v]}
             </button>
           ))}
         </nav>
       </header>
       <main>
+        {view === 'inicio' && <Home results={results} colorMap={colorMap} onExplore={select} onGo={setView} />}
         {view === 'explorar' && (
           <Explorer results={results} nulls={nulls} colorMap={colorMap} selected={selected} onSelect={setSelected} />
         )}
@@ -105,6 +107,17 @@ function Explorer({
 
   const cand = results.candidates.find((c) => c.ficha_id === selected)
   const hit: Hit | null = selected === REF ? results.controls.positive_reference.hit : cand?.hit ?? null
+  const [full, setFull] = useState(false)
+  const view = useMemo(() => {
+    if (!ficha) return null
+    const n = ficha.cords.length
+    if (full || !hit || n <= 60) return { cords: ficha.cords, offset: 0, focused: false }
+    const first = hit.group_positions[0][0]
+    const last = Math.max(hit.group_positions[3][1], hit.c_positions?.[1] ?? 0)
+    const a = Math.max(0, first - 6)
+    const b = Math.min(n - 1, last + 6)
+    return { cords: ficha.cords.slice(a, b + 1), offset: a, focused: true }
+  }, [ficha, hit, full])
   const list = results.candidates.slice(0, 25)
 
   return (
@@ -125,8 +138,15 @@ function Explorer({
         ))}
       </aside>
       <section className="stage">
-        {ficha ? (
-          <QuipuScene cords={ficha.cords} colorMap={colorMap} hit={hit} />
+        {ficha && view ? (
+          <>
+            <QuipuScene cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
+            {(view.focused || full) && (
+              <button className="focus-toggle" onClick={() => setFull((f) => !f)}>
+                {full ? 'Enfocar la coincidencia' : `Ver ficha completa (${ficha.cords.length} cuerdas)`}
+              </button>
+            )}
+          </>
         ) : (
           <div className="scene center">
             {loadError ? `No se pudo leer la fuente oficial: ${loadError}` : 'Leyendo cuerdas desde Open Quipu…'}
@@ -194,7 +214,7 @@ function HitPanel({
           {hit.missing_positions.map((p) => p + 1).join(', ')}): las sumas son cotas inferiores.
         </p>
       )}
-      {nulls && <NullHistogram summary={nulls.cords} title="Orden real vs. 999 mezclas de cuerdas" />}
+      {nulls && <NullHistogram summary={nulls.cords} title="Orden real vs. mezclas de cuerdas" />}
       {cand?.provenance || cand?.museum ? (
         <p className="muted small">{[cand?.provenance, cand?.museum].filter(Boolean).join(' · ')}</p>
       ) : null}

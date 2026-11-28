@@ -27,12 +27,12 @@ export function NullHistogram({ summary, title }: { summary: NullSummary; title:
             labelFormatter={(l: number) => `puntaje ≈ ${l.toFixed(2)}`}
           />
           <Bar dataKey="count" fill="#6b5d4f" isAnimationActive={false} />
-          <ReferenceLine x={summary.observed} stroke="#f4d03f" strokeWidth={2}
-            label={{ value: 'orden real', fill: '#f4d03f', fontSize: 11, position: 'top' }} />
+          <ReferenceLine x={summary.observed} stroke="#f4d03f" strokeWidth={2} />
         </BarChart>
       </ResponsiveContainer>
       <div className="chart-foot">
-        {summary.n_perm} mezclas · media nula {summary.null_mean?.toFixed(2)} · q99 {summary.null_q99?.toFixed(2)}
+        <span style={{ color: '#f4d03f' }}>━ orden real</span> · {summary.n_perm.toLocaleString('es-PE')} mezclas · media nula{' '}
+        {summary.null_mean?.toFixed(2)} · q99 {summary.null_q99?.toFixed(2)}
       </div>
     </div>
   )

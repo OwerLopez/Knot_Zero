@@ -29,8 +29,8 @@ const STATUS_COLOR: Record<string, string> = {
   compatible_fuerte: '#48c9b0',
   compatible: '#5dade2',
   parecido_no_significativo: '#eb984e',
-  no_compatible: '#6b5d4f',
-  no_evaluable: '#3a332d',
+  no_compatible: '#9a8b7a',
+  no_evaluable: '#5a5148',
 }
 
 function Points({ data, onHover, onPick }: { data: GalaxyData; onHover: (p: GalaxyPoint | null) => void; onPick: (p: GalaxyPoint) => void }) {
@@ -46,7 +46,7 @@ function Points({ data, onHover, onPick }: { data: GalaxyData; onHover: (p: Gala
     const m = new THREE.Matrix4()
     data.points.forEach((p, i) => {
       const isRef = p.status === 'referencia'
-      const s = isRef ? 0.55 : 0.12 + Math.min(p.n, 400) / 1600
+      const s = isRef ? 0.32 : 0.05 + Math.min(p.n, 400) / 4000 + (p.status.startsWith('compatible') ? 0.07 : 0)
       m.compose(new THREE.Vector3(p.x - center[0], p.y - center[1], p.z - center[2]), new THREE.Quaternion(), new THREE.Vector3(s, s, s))
       mesh.setMatrixAt(i, m)
       mesh.setColorAt(i, new THREE.Color(STATUS_COLOR[p.status] ?? '#6b5d4f'))
@@ -66,7 +66,7 @@ function Points({ data, onHover, onPick }: { data: GalaxyData; onHover: (p: Gala
         onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.instanceId !== undefined) onPick(data.points[e.instanceId]) }}
       >
         <sphereGeometry args={[1, 14, 12]} />
-        <meshStandardMaterial roughness={0.4} emissiveIntensity={0.25} />
+        <meshStandardMaterial roughness={0.35} metalness={0.1} />
       </instancedMesh>
       {refPoint && (
         <Html position={[refPoint.x - center[0], refPoint.y - center[1] + 0.9, refPoint.z - center[2]]} center distanceFactor={10}>
@@ -87,9 +87,9 @@ export default function Galaxy({ onSelect }: { onSelect: (fichaId: string) => vo
   return (
     <div className="galaxy">
       <div className="scene">
-        <Canvas camera={{ position: [0, 0, 16], fov: 50 }} dpr={[1, 2]}>
+        <Canvas camera={{ position: [0, 0, 13], fov: 50 }} dpr={[1, 2]}>
           <color attach="background" args={['#0b0a09']} />
-          <ambientLight intensity={0.7} />
+          <ambientLight intensity={1.1} />
           <pointLight position={[10, 10, 10]} intensity={60} />
           <Points data={data} onHover={setHover} onPick={(p) => p.rank && onSelect(p.ficha_id)} />
           <OrbitControls makeDefault enableDamping autoRotate autoRotateSpeed={0.4} />
