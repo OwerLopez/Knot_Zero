@@ -1,0 +1,103 @@
+{
+ "meta": {
+  "model": "Quipu2Vec",
+  "config": {
+   "d_model": 96,
+   "n_heads": 4,
+   "n_layers": 3,
+   "max_len": 256,
+   "stride": 128,
+   "mask_prob": 0.15,
+   "epochs": 60,
+   "batch_size": 64,
+   "lr": 0.0003,
+   "weight_decay": 0.01,
+   "seed": 20261128
+  },
+  "final": {
+   "loss": 3.10196738243103,
+   "value_mae": 0.8596043705940246,
+   "color_acc": 0.4536051332950592,
+   "epoch": 59
+  },
+  "train_seconds": 20.7,
+  "device": "cuda"
+ },
+ "neighbors_of_reference": [
+  {
+   "ficha_id": "QU0489#1",
+   "sim": 0.9831610321998596,
+   "rank": 25
+  },
+  {
+   "ficha_id": "QU0488#1",
+   "sim": 0.9697667360305786,
+   "rank": 33
+  },
+  {
+   "ficha_id": "QU0375#1",
+   "sim": 0.9693065881729126,
+   "rank": null
+  },
+  {
+   "ficha_id": "QU0343#1",
+   "sim": 0.9683249592781067,
+   "rank": 6
+  },
+  {
+   "ficha_id": "QU0502#1",
+   "sim": 0.9653027057647705,
+   "rank": 26
+  },
+  {
+   "ficha_id": "QU0247#1",
+   "sim": 0.9567762613296509,
+   "rank": 265
+  },
+  {
+   "ficha_id": "QU0448#1",
+   "sim": 0.9540941119194031,
+   "rank": 50
+  },
+  {
+   "ficha_id": "QU0406#1",
+   "sim": 0.953377902507782,
+   "rank": 346
+  },
+  {
+   "ficha_id": "QU0052#1",
+   "sim": 0.951224684715271,
+   "rank": null
+  },
+  {
+   "ficha_id": "QU0272#1",
+   "sim": 0.951042890548706,
+   "rank": null
+  },
+  {
+   "ficha_id": "QU0193#1",
+   "sim": 0.9439877271652222,
+   "rank": 76
+  },
+  {
+   "ficha_id": "QU0275#1",
+   "sim": 0.942782998085022,
+   "rank": null
+  },
+  {
+   "ficha_id": "QU0317#1",
+   "sim": 0.9420225620269775,
+   "rank": 215
+  },
+  {
+   "ficha_id": "QU0528#1",
+   "sim": 0.9415631294250488,
+   "rank": null
+  },
+  {
+   "ficha_id": "QU0491#1",
+   "sim": 0.9400489330291748,
+   "rank": 20
+  }
+ ]
+}

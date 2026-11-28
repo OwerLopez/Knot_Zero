@@ -75,7 +75,7 @@ def load_fichas(
         gidx = g["group_idx"].to_numpy()
         starts = np.flatnonzero(np.r_[True, gidx[1:] != gidx[:-1]])
         sizes = np.diff(np.r_[starts, len(gidx)])
-        m = meta[ficha_id]
+        m = {k: (None if isinstance(v, float) and v != v else v) for k, v in meta[ficha_id].items()}
         out[ficha_id] = Ficha(
             ficha_id=ficha_id,
             quipu_id=m["quipu_id"],
@@ -89,6 +89,6 @@ def load_fichas(
             group_sizes=sizes.astype(np.int64),
             cord_ids=g["cord_id"].tolist(),
             color_names=[c if isinstance(c, str) else None for c in g["color"]],
-            meta={k: (None if v != v else v) for k, v in m.items()},  # NaN -> None
+            meta=m,  # NaN de pandas -> None (JSON válido)
         )
     return out
