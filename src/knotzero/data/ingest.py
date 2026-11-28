@@ -42,7 +42,14 @@ def ingest(include_optional: bool = True, force: bool = False) -> dict:
         dest = PATHS.raw / src.path
         if force or not dest.exists() or dest.stat().st_size == 0:
             log.info("descargando %s <- %s", src.key, src.url)
-            _download(src, dest)
+            try:
+                _download(src, dest)
+            except OSError as e:  # urllib.error.URLError hereda de OSError
+                if src.required:
+                    raise
+                log.warning("fuente opcional no disponible (%s): %s", src.key, e)
+                manifest.setdefault("skipped", []).append({"key": src.key, "url": src.url, "error": str(e)})
+                continue
         manifest["sources"].append(
             {
                 "key": src.key,

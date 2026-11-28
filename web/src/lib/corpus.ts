@@ -21,6 +21,7 @@ interface RawCord {
   okr_level: string
   parent_cord_id: string
   okr_group_id: string
+  group_spacing_cm: string
 }
 
 function parseCSV(text: string): Record<string, string>[] {
@@ -87,6 +88,7 @@ function buildFichas(raw: RawCord[], refGroups?: [number, number][]): Map<string
         color: c.color_pattern || null,
         group,
         subsidiaries: subs.get(c.cord_id) ?? 0,
+        spacing: c.group_spacing_cm === '' || c.group_spacing_cm === undefined ? null : Number(c.group_spacing_cm),
       }
     }))
   }

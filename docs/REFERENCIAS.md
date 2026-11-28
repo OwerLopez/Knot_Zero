@@ -12,6 +12,8 @@
   https://hackatonquipu.com/recursos/huanuco/quipus.sqlite
 * Murra, J. V. (1983). La mit'a al Tawantinsuyu: prestaciones de los grupos étnicos. *Chungará*, 10.
   https://www.chungara.cl/Vols/1983/Vol10/La_mit%27a_al_Tawaitinsuyu.pdf
+* Extracto en inglés de la visita general de 1549 a los chupaychu (enlazado en la guía del modelo).
+  https://worldhistorycommons.org/report-general-inspection-chupaychu
 
 ## Etnohistoria y quipus
 

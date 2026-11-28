@@ -55,6 +55,20 @@ SOURCES: tuple[Source, ...] = (
         required=False,
     ),
     Source(
+        "murra_1983",
+        "https://www.chungara.cl/Vols/1983/Vol10/La_mit%27a_al_Tawaitinsuyu.pdf",
+        "docs/murra_1983_mita.pdf",
+        "Murra (1983), La mit'a al Tawantinsuyu: prestaciones de los grupos étnicos. Chungará 10.",
+        required=False,
+    ),
+    Source(
+        "visita_1549",
+        "https://worldhistorycommons.org/report-general-inspection-chupaychu",
+        "docs/visita_1549_chupaychu.html",
+        "Extracto (en inglés) de la visita general de 1549 a los chupaychu, enlazado en la guía.",
+        required=False,
+    ),
+    Source(
         "reconstruction_guide",
         f"{HACKATHON}/guia-reconstruir-un-quipu.pdf",
         "docs/guia_reconstruir_quipu.pdf",

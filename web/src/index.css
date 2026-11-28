@@ -73,6 +73,26 @@ footer { padding: 12px 20px; font-size: 12px; color: var(--muted); border-top: 1
   position: absolute; top: 12px; left: 12px; z-index: 2; font-size: 11px; color: var(--muted);
   background: rgba(15, 13, 11, .7); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
 }
+.mode-toggle { position: absolute; bottom: 64px; right: 12px; z-index: 3; display: flex; gap: 4px; background: rgba(15,13,11,.85);
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.mode-toggle button { background: transparent; border: 0; color: var(--muted); border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+.mode-toggle button.on { background: var(--accent); color: #1a1410; font-weight: 600; }
+.diagram-wrap { flex: 1; overflow: auto; background: #fbf7f0; min-height: 360px; }
+.qdiagram { display: block; }
+.qd-ord { font: 600 11px Inter, sans-serif; fill: #6f6255; }
+.qd-val { font: 700 15px Inter, sans-serif; fill: #2b2118; }
+.qd-val.missing { fill: #a59888; }
+.qd-col { font: 11px ui-monospace, monospace; fill: #6f6255; }
+.qd-sub { font: 10px Inter, sans-serif; fill: #5f7d99; }
+.qd-gap { font: 600 11px Inter, sans-serif; fill: #6f6255; }
+.qd-role { font: 700 12px Inter, sans-serif; }
+.qd-block { font: 11px Inter, sans-serif; fill: #8a7a6a; }
+.qd-legend { margin: 0; padding: 8px 14px 12px; font-size: 11.5px; color: #6f6255; background: #fbf7f0; }
+.evidence { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 10px 0; }
+.evidence h4 { margin: 0 0 6px; font-size: 13px; }
+.evidence h4 small { color: var(--muted); font-weight: 400; }
+.ev-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 3px 0; }
+.ev-row span { color: var(--muted); }
 .focus-toggle {
   position: absolute; top: 12px; right: 12px; z-index: 2; background: rgba(15, 13, 11, .85); color: var(--text);
   border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer;

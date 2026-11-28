@@ -16,6 +16,7 @@ import numpy as np
 from knotzero import __version__
 from knotzero.config import PATHS
 from knotzero.core.blast import QuipuBlast, ScoringParams
+from knotzero.core.color import structure_similarity
 from knotzero.core.fichas import ColorCodec, Ficha, load_fichas
 from knotzero.core.motif import derive_motif
 from knotzero.core.null import cord_permutation_null, group_permutation_null
@@ -128,6 +129,8 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
     e_c = e_values(p_c)
 
     stab = stability(engine, evaluable, cfg.stability_runs, cfg.seed)
+    ref_hit = engine.explain(ref, top=1)[0]
+    corpus_null = corpus_match_counts(rows, cfg.n_perm)
 
     candidates = []
     for r, pc, pg, qc, qg, ec in zip(rows, p_c, p_g, q_c, q_g, e_c, strict=True):
@@ -150,6 +153,10 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
                 "p_groups": float(pg), "q_groups": float(qg),
                 "stability_top5": stab.get(f.ficha_id, 0.0),
                 "status": classify(hit["score"], qc, pg, hit["completeness"], cfg),
+                "color_structure": structure_similarity(f, hit, ref, ref_hit),
+                "order_quality": {"repeats": int(f.meta.get("order_repeats") or 0),
+                                  "gaps": int(f.meta.get("order_gaps") or 0)},
+                "groups_with_spacing": int(f.meta.get("groups_with_spacing") or 0),
                 "hit": hit,
             }
         )
@@ -165,7 +172,6 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
         for f in corpus if f.k < 4
     ]
 
-    ref_hit = engine.explain(ref, top=1)[0]
     ref_nc = cord_permutation_null(engine, ref, cfg.n_perm, cfg.seed)
     ref_ng = group_permutation_null(engine, ref, cfg.n_perm, cfg.seed)
     hosts = [f for f in evaluable if f.n <= 400]
@@ -201,7 +207,10 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
             "significant_cords_q10": int((q_c <= 0.10).sum()),
             "expected_by_chance_p05": round(0.05 * len(rows), 1),
             "observed_p05": int((p_c <= 0.05).sum()),
+            "order_repeats_fichas": int(sum(1 for f in corpus if (f.meta.get("order_repeats") or 0) > 0)),
+            "order_gaps_fichas": int(sum(1 for f in corpus if (f.meta.get("order_gaps") or 0) > 0)),
         },
+        "corpus_null": corpus_null,
         "controls": {
             "positive_reference": {
                 "ficha_id": REFERENCE_ID, "hit": ref_hit,
@@ -220,6 +229,32 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
     _export_web(results, nulls, candidates)
     log.info("listo en %.1fs", time.perf_counter() - t0)
     return results
+
+
+def corpus_match_counts(rows: list[dict], n_perm: int, thresholds=(0.60, 0.75)) -> dict:
+    """Pregunta 3 de la guía: ¿cuántas coincidencias con el orden original y cuántas al mezclar?
+
+    Para cada mezcla k se aplica LA MISMA REGLA (puntaje ≥ umbral) a la k-ésima permutación de
+    cada ficha y se cuentan las fichas que la cumplen; eso da la distribución del número de
+    coincidencias en un "corpus barajado", que se compara con el corpus real.
+    """
+    M = np.stack([r["null_cords"].null_scores[:n_perm] for r in rows])        # (fichas, n_perm)
+    real_scores = np.array([r["hit"]["score"] for r in rows])
+    out = {}
+    for t in thresholds:
+        real = int((real_scores >= t).sum())
+        counts = (t <= M).sum(axis=0)
+        out[f"{t:.2f}"] = {
+            "threshold": t,
+            "real": real,
+            "null_mean": round(float(counts.mean()), 2),
+            "null_q95": float(np.quantile(counts, 0.95)),
+            "null_max": int(counts.max()),
+            "p_value": (1 + int((counts >= real).sum())) / (n_perm + 1),
+            "null_counts_hist": np.bincount(counts).tolist(),
+            "n_perm": n_perm,
+        }
+    return out
 
 
 def _export_web(results: dict, nulls: dict, candidates: list) -> None:

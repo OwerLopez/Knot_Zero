@@ -4,6 +4,8 @@ import Galaxy from './components/Galaxy'
 import AskPanel from './components/AskPanel'
 import Vision from './components/Vision'
 import Home from './components/Home'
+import QuipuDiagram from './components/QuipuDiagram'
+import { CorpusNullChart } from './components/Charts'
 import { ComponentBars, NullHistogram, PowerGrid } from './components/Charts'
 import { buildColorMap, ROLE_COLORS, type ColorMap } from './lib/colors'
 import { loadColors, loadNulls, loadResults } from './lib/data'
@@ -108,6 +110,7 @@ function Explorer({
   const cand = results.candidates.find((c) => c.ficha_id === selected)
   const hit: Hit | null = selected === REF ? results.controls.positive_reference.hit : cand?.hit ?? null
   const [full, setFull] = useState(false)
+  const [mode, setMode] = useState<'3d' | '2d'>('3d')
   const view = useMemo(() => {
     if (!ficha) return null
     const n = ficha.cords.length
@@ -140,7 +143,15 @@ function Explorer({
       <section className="stage">
         {ficha && view ? (
           <>
-            <QuipuScene cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
+            {mode === '3d' ? (
+              <QuipuScene cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
+            ) : (
+              <QuipuDiagram cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
+            )}
+            <div className="mode-toggle">
+              <button className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>3D realista</button>
+              <button className={mode === '2d' ? 'on' : ''} onClick={() => setMode('2d')}>Diagrama de ficha</button>
+            </div>
             {(view.focused || full) && (
               <button className="focus-toggle" onClick={() => setFull((f) => !f)}>
                 {full ? 'Enfocar la coincidencia' : `Ver ficha completa (${ficha.cords.length} cuerdas)`}
@@ -208,6 +219,22 @@ function HitPanel({
         {cand && <div><span>Estabilidad top-5</span><b>{Math.round(cand.stability_top5 * 100)} %</b></div>}
       </div>
       <ComponentBars components={hit.components} />
+      {cand?.color_structure && (
+        <div className="evidence">
+          <h4>Estructura de color <small>(comparada sin asignar significado a cada color)</small></h4>
+          <div className="ev-row"><span>Similitud del patrón cromático con Huánuco</span><b>{Math.round(cand.color_structure.pattern_similarity * 100)} %</b></div>
+          <div className="ev-row"><span>Contraste entre grupos (cambia el color dominante)</span>
+            <b>{cand.color_structure.group_contrast.map((x) => (x ? '≠' : '=')).join(' ')} <i className="muted">vs Huánuco {cand.color_structure.reference_group_contrast.map((x) => (x ? '≠' : '=')).join(' ')}</i></b></div>
+          <div className="ev-row"><span>Series de tres colores iguales</span><b>{cand.color_structure.series_of_three.length ? cand.color_structure.series_of_three.map((s) => `#${s.start + 1}–#${s.start + 3}`).join(', ') : 'ninguna'}</b></div>
+        </div>
+      )}
+      {cand?.order_quality && (
+        <div className="evidence">
+          <h4>Calidad del orden registrado</h4>
+          <div className="ev-row"><span>Repeticiones / saltos en recorded_order</span><b>{cand.order_quality.repeats} / {cand.order_quality.gaps}</b></div>
+          <div className="ev-row"><span>Grupos con espaciado registrado</span><b>{cand.groups_with_spacing ?? 0} de {cand.n_groups}</b></div>
+        </div>
+      )}
       {hit.missing_positions.length > 0 && (
         <p className="warn">
           {hit.missing_positions.length} cuerda(s) sin valor en la ventana (posiciones{' '}
@@ -302,6 +329,18 @@ function Validation({
         <div><span>Significativas (q ≤ 0.10)</span><b>{c.significant_cords_q10}</b></div>
         <div><span>Falsos positivos (control)</span><b>{Math.round(pa.false_positive_rate * 100)} %</b></div>
       </div>
+      {results.corpus_null && (
+        <>
+          <h3>¿Cuántas coincidencias aparecen con el orden original y cuántas al mezclar?</h3>
+          <p className="muted small">
+            Se aplica la misma regla (puntaje ≥ umbral) al corpus real y a {results.corpus_null['0.75']?.n_perm} versiones del corpus
+            con las cuerdas de cada ficha barajadas.
+          </p>
+          <div className="grid2">
+            {Object.values(results.corpus_null).map((cn) => <CorpusNullChart key={cn.threshold} data={cn} />)}
+          </div>
+        </>
+      )}
       <h3>Control positivo: QU1001 frente a sus propias mezclas</h3>
       <div className="grid2">
         <NullHistogram summary={pr.null_cords} title="Mezcla de cuerdas" />

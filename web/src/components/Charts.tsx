@@ -1,7 +1,7 @@
 import {
   Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import type { Components, NullSummary, PowerCell } from '../lib/types'
+import type { Components, CorpusNull, NullSummary, PowerCell } from '../lib/types'
 
 const AXIS = { stroke: '#8c8174', fontSize: 11 }
 
@@ -91,5 +91,33 @@ export function PowerGrid({ grid }: { grid: PowerCell[] }) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+export function CorpusNullChart({ data }: { data: CorpusNull }) {
+  const rows = data.null_counts_hist.map((n, k) => ({ k, n }))
+  const maxK = Math.max(data.real + 2, rows.length)
+  for (let k = rows.length; k < maxK; k++) rows.push({ k, n: 0 })
+  return (
+    <div className="chart">
+      <div className="chart-title">
+        Regla: puntaje ≥ {data.threshold.toFixed(2)}
+        <span className="pill">p = {data.p_value < 0.001 ? '<0.001' : data.p_value.toFixed(3)}</span>
+      </div>
+      <ResponsiveContainer width="100%" height={180}>
+        <BarChart data={rows} margin={{ top: 8, right: 10, bottom: 4, left: -18 }}>
+          <CartesianGrid stroke="#2a2420" vertical={false} />
+          <XAxis dataKey="k" {...AXIS} />
+          <YAxis {...AXIS} />
+          <Tooltip contentStyle={{ background: '#1c1815', border: '1px solid #3a322b', fontSize: 12 }}
+            formatter={(v: number) => [v, 'corpus barajados']} labelFormatter={(l: number) => `${l} fichas cumplen la regla`} />
+          <Bar dataKey="n" fill="#6b5d4f" isAnimationActive={false} />
+          <ReferenceLine x={data.real} stroke="#f4d03f" strokeWidth={2} />
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="chart-foot">
+        <span style={{ color: '#f4d03f' }}>━ corpus real: {data.real} fichas</span> · barajado: media {data.null_mean}, máx {data.null_max}
+      </div>
+    </div>
   )
 }

@@ -51,7 +51,27 @@ export interface Candidate {
   q_groups: number
   stability_top5: number
   status: Status
+  color_structure?: {
+    pattern_similarity: number
+    group_contrast: number[]
+    reference_group_contrast: number[]
+    contrast_agreement: number
+    series_of_three: { start: number; length: number }[]
+  }
+  order_quality?: { repeats: number; gaps: number }
+  groups_with_spacing?: number
   hit: Hit
+}
+
+export interface CorpusNull {
+  threshold: number
+  real: number
+  null_mean: number
+  null_q95: number
+  null_max: number
+  p_value: number
+  null_counts_hist: number[]
+  n_perm: number
 }
 
 export interface NullSummary {
@@ -94,6 +114,7 @@ export interface Results {
   }
   candidates: Candidate[]
   reference_groups: [number, number][]
+  corpus_null?: Record<string, CorpusNull>
   not_evaluable: { ficha_id: string; quipu_id: string; okr_id: string | null; n_pendants: number; n_groups: number; reason: string }[]
 }
 
@@ -105,6 +126,8 @@ export interface CordRow {
   color: string | null
   group: number
   subsidiaries: number
+  /** distancia registrada tras el grupo (cm), repetida en sus colgantes; null = sin dato */
+  spacing: number | null
 }
 
 export interface FichaPayload {

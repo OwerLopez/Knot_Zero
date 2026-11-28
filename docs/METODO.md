@@ -82,3 +82,39 @@ azar en todo el corpus.
 
 **Una coincidencia es evidencia de una estructura compatible, no una traducción del quipu ni una
 prueba de que registraba lo mismo** (bases del reto).
+
+## 6. Contexto etnohistórico
+
+* **La fuente.** En 1549 los chupaychos (chupachos) de Huánuco declararon ante la visita colonial
+  los servicios que prestaban al Inca. La presentación de Alejo Rojas ordena ese testimonio en un
+  protocolo de cuerdas: albañiles y agricultores (400 + 400), yanaconas (150 + 150), mitmas a
+  Chachapoyas y Quito (200 + 200), mineros, recolectores, tejedores, pastores, productores,
+  cazadores y artesanos, más soldados y hamaqueros (500) y agricultores locales (500).
+* **El modelo.** Dos tramos con la misma arquitectura `(A + B) + C`: estatal `(800 + 700) + 500 =
+  2 000` y local `(800 + 580) + 500 = 1 880`. Las cuerdas 22–24 se conservan en la ficha pero
+  quedan **fuera de la suma**, y las subsidiarias 3.1 y 4.1 (10 y 20) **no entran en los subtotales**.
+  KnotZero respeta ambas reglas.
+* **El 4 000 no es la división estatal/local.** Es una referencia administrativa: cuatro *waranqas*
+  (agrupaciones nominales de mil unidades domésticas), dos a cada lado del Huallaga (Murra, 1983).
+  Por eso no buscamos totales de 4 000 ni bloques de exactamente 2 000: buscamos la **arquitectura**.
+* **Lo que no afirmamos.** Que QU0477 (Incahuasi) comparta la estructura de Huánuco no implica que
+  registre servicios laborales ni población chupaycho; Incahuasi fue un centro administrativo inca
+  del valle de Cañete, lo que hace verosímil —no demostrado— un registro de tipo administrativo.
+
+## 7. Lista de verificación de la guía del modelo
+
+| La guía pide | Cómo lo cumple KnotZero |
+|---|---|
+| Conservar el orden de los colgantes dentro de cada ficha | Orden por `recorded_order` (desempate por id) dentro de cada ficha KH; nunca se mezclan fichas. |
+| Revisar saltos o repeticiones antes de formar bloques | `gold.ficha.order_repeats` y `order_gaps`; se reportan por candidato y en el resumen del corpus. |
+| El ordinal y la distancia al punto de unión son medidas distintas | Se usa sólo el ordinal; la distancia física no entra en el puntaje. |
+| Sumar por bloque y comparar proporciones con el total | Componentes de balance, A/(A+B), C/(A+B) en escala logarítmica. |
+| Si falta un valor, el bloque está incompleto: un vacío no es cero | Sumas como cotas inferiores (`≥`), completitud por ventana, contrato de datos que lo impone. |
+| Buscar repeticiones y contrastes de color; "series de tres" | Eco de color en el puntaje + diagnóstico de estructura cromática: patrón canonizado, contraste entre grupos y series de tres. |
+| No suponer que un color equivale a un servicio | Los patrones se comparan **hasta un reetiquetado** (canonización por primera aparición). |
+| `group_spacing_cm`: leerlo una vez por grupo; vacío ≠ 0 | Se lee por grupo, se muestra en el diagrama de ficha ("s/d" si falta); no entra en el puntaje porque en Huánuco es ilustrativo. |
+| Definir qué cuenta como parecido **antes** de recorrer el corpus | La firma se deriva sólo de QU1001 y sus intervalos se fijan antes del escaneo. |
+| Mostrar los cinco mejores con cuerdas, valores, color y faltantes | Ranking + gemelo 3D + diagrama de ficha + panel de evidencia. |
+| Mezclar cuerdas manteniendo juntas sus características y aplicar la misma regla | Nulo de mezcla de cuerdas (valor, color y subsidiarias viajan juntos) y conteo de coincidencias en el corpus real vs. barajado. |
+| Reportar los casos que no se pudieron evaluar | 179 fichas no evaluables listadas con su motivo en [Uso del corpus](USO_DEL_CORPUS.md). |
+| Una coincidencia no es una traducción | Advertencia en la web, el README y el asistente. |

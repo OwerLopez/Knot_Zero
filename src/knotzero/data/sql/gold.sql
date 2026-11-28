@@ -71,7 +71,12 @@ SELECT p.ficha_id,
        ROUND(COUNT(*) FILTER (WHERE p.value_known) / COUNT(*), 4)       AS completeness,
        MAX(p.group_idx) + 1                                             AS n_groups,
        SUM(p.n_subsidiaries)                                            AS n_subsidiaries,
-       COALESCE(SUM(p.value), 0)                                        AS known_total
+       COALESCE(SUM(p.value), 0)                                        AS known_total,
+       -- calidad del orden registrado (guía del modelo: revisar saltos o repeticiones)
+       COUNT(*) - COUNT(DISTINCT p.recorded_order)                      AS order_repeats,
+       MAX(p.recorded_order) - MIN(p.recorded_order) + 1
+           - COUNT(DISTINCT p.recorded_order)                           AS order_gaps,
+       COUNT(DISTINCT p.group_idx) FILTER (WHERE p.group_spacing_cm IS NOT NULL) AS groups_with_spacing
 FROM gold.pendant AS p
 JOIN silver.quipu AS q USING (quipu_id)
 GROUP BY p.ficha_id;
