@@ -45,63 +45,104 @@ Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con 
 
 ```mermaid
 flowchart LR
-  subgraph Fuentes oficiales
+  subgraph F[Fuentes oficiales]
     OQ[Open Quipu<br/>Medium + Large<br/>commit fijado]
-    HU[Ficha QU1001<br/>Huánuco]
+    HU[Ficha QU1001 +<br/>presentación Rojas]
   end
-  subgraph Lakehouse DuckDB
+  subgraph D[Ingeniería de datos]
     B[bronze<br/>copia fiel + SHA-256]
     S[silver<br/>tipos · ausente ≠ 0]
     G[gold<br/>colgantes · grupos · fichas · colores]
     C{{contratos Pandera}}
+    DG[[Dagster<br/>linaje de assets]]
   end
-  subgraph Motor
-    M[firma derivada<br/>de QU1001]
+  subgraph M[Motor estadístico]
+    MO[firma derivada de QU1001]
     Q[QuipuBLAST<br/>búsqueda local vectorizada]
-    N[nulos por permutación<br/>p · q BH · E-value]
-    T[controles<br/>gemelos sintéticos · estabilidad]
+    N[nulos por permutación adaptativos<br/>p · q BH · E-value]
+    T[controles: QU1001 · gemelos<br/>sintéticos · estabilidad]
   end
+  subgraph AI[IA]
+    Q2V[Quipu2Vec<br/>Transformer en GPU]
+    ML[(MLflow)]
+    LDB[(LanceDB)]
+    RAG[asistente CRAG Gemini<br/>+ guardia numérica]
+    MCP[servidor MCP]
+    VIS[Quipu Vision<br/>foto → registro]
+  end
+  API[FastAPI]
   W[Web 3D<br/>React + Three.js]
   OQ --> B
   HU --> B
   B --> S --> G
   G -.valida.- C
-  G --> M --> Q --> N --> T --> W
+  DG -.orquesta.- G
+  G --> MO --> Q --> N --> T
+  G --> Q2V --> ML
+  Q2V --> LDB
+  T --> RAG
+  T --> MCP
+  HU --> VIS
+  T --> API --> W
+  RAG --> API
+  Q2V --> W
+  VIS --> W
 ```
+
+| Capa | Tecnología | Qué aporta |
+|---|---|---|
+| Ingeniería de datos | DuckDB, Parquet (zstd), SQL por capas, Pandera, Dagster | Lakehouse bronze/silver/gold reproducible, contratos que impiden leer un vacío como cero, linaje visible, manifiesto SHA-256 de cada fuente. |
+| Motor | NumPy vectorizado, SciPy | Búsqueda local tipo BLAST sobre 408 fichas en 0.1 s; nulos por permutación (999 → 19 999 adaptativas), BH-FDR, E-values. |
+| Validación | Simulación | Control positivo, gemelos sintéticos de Huánuco (potencia), falsos positivos, estabilidad del ranking. |
+| ML | PyTorch (CUDA), UMAP, MLflow, LanceDB | Quipu2Vec: Transformer autosupervisado (modelado enmascarado de valores y colores); galaxia 3D; vecinos de Huánuco como señal secundaria. |
+| IA generativa | Gemini (google-genai), TF-IDF + embeddings | Asistente con RAG correctivo, citas obligatorias y **guardia numérica**: ninguna cifra sin respaldo llega al usuario. |
+| Agentes | Model Context Protocol | Servidor MCP: cualquier agente puede consultar fichas, correr QuipuBLAST y pedir tests de azar. |
+| Visión | OpenCV, CIELAB, Needleman–Wunsch | Lectura de cuerdas y colores desde la foto de la réplica (29 detectadas vs 28 registradas). |
+| Producto | FastAPI, React, TypeScript, Three.js | Gemelo 3D con nudos decimales y colores Ascher oficiales; ranking, validación, galaxia, visión y asistente. |
 
 ```
 src/knotzero/
-  data/       ingest (bronze) · lakehouse DuckDB (silver/gold en SQL) · contratos de datos
-  core/       fichas · firma · QuipuBLAST · nulos · estadística · gemelos sintéticos
-  pipeline.py análisis completo → artifacts/results.json y JSON de la web
-  cli.py      knotzero ingest | build | analyze | all
-web/          React + TypeScript + Three.js (gemelo 3D, ranking, validación, método)
-tests/        pytest (firma, invariancia de escala, ausente ≠ 0, nulos, BH)
-docs/         método, uso del corpus, referencias
+  data/        ingest (bronze) · lakehouse DuckDB (silver/gold en SQL) · contratos de datos
+  core/        fichas · firma · QuipuBLAST · nulos · estadística · gemelos sintéticos
+  ml/          Quipu2Vec (PyTorch) + MLflow + LanceDB + UMAP
+  ai/          base de conocimiento · asistente CRAG (Gemini) · guardia numérica
+  vision/      lectura de cuerdas y colores desde fotografías
+  api/         FastAPI (ranking, escaneo y permutación en vivo, asistente)
+  mcp_server.py  herramientas MCP sobre el motor
+  pipeline.py  análisis completo → artifacts/results.json y JSON de la web
+  cli.py       knotzero ingest | build | analyze | embed | vision | report | all
+orchestration/ Dagster (grafo de assets con linaje)
+web/           React + TypeScript + Three.js
+tests/         pytest (motor, guardia numérica, API)
+docs/          método, uso del corpus, referencias
 ```
 
 ## Reproducir
 
-Requisitos: Python 3.11+ y Node 20+.
+Requisitos: Python 3.11+, Node 20+. GPU NVIDIA opcional (Quipu2Vec cae a CPU sin ella).
 
 ```bash
 python -m venv .venv
 .venv/Scripts/activate        # Windows  (Linux/macOS: source .venv/bin/activate)
-pip install -e ".[dev]"
-knotzero all                  # descarga fuentes oficiales, construye el lakehouse y analiza
+pip install -e ".[dev,api,ml,ai,vision,orchestration]"
+knotzero all                  # fuentes oficiales → lakehouse → QuipuBLAST + nulos + controles
+knotzero embed                # Quipu2Vec (GPU) → MLflow, LanceDB, galaxia 3D
+knotzero vision               # lectura de la foto oficial de la réplica
 pytest
 ```
 
 ```bash
-cd web
-npm install
-npm run dev                   # http://localhost:5173
+cp .env.example .env          # agrega GEMINI_API_KEY para el asistente
+uvicorn knotzero.api.app:app --port 8000
+cd web && npm install && npm run dev      # http://localhost:5173 (proxy /api → :8000)
 ```
 
-`knotzero all` descarga los datos oficiales a `data/` (no se versionan: bases, sección 8),
-registra su SHA-256 en `data/raw/manifest.json` y genera `artifacts/results.json` y los JSON de
-`web/public/data/` (sólo resultados derivados y las cuerdas de los candidatos mostrados).
-La corrida completa toma ~6 minutos en un portátil (semilla fija: resultados reproducibles).
+Opcionales: `dagster dev -f orchestration/definitions.py` (linaje en http://localhost:3000) ·
+`python -m knotzero.mcp_server` (servidor MCP por stdio) · `mlflow ui --backend-store-uri sqlite:///data/mlflow.db`.
+
+Los datos oficiales se descargan a `data/` y **no se versionan** (bases, sección 8). La web
+lee las cuerdas en tiempo de ejecución desde las fuentes oficiales; el repositorio sólo contiene
+resultados derivados. Semillas fijas: resultados reproducibles.
 
 ## Documentación
 
