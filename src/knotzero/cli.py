@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     p_an.add_argument("--stability-runs", type=int, default=200)
     p_emb = sub.add_parser("embed", help="entrena Quipu2Vec (GPU si hay) y exporta la galaxia 3D")
     p_emb.add_argument("--epochs", type=int, default=60)
+    sub.add_parser("vision", help="lee la foto oficial de la réplica de Huánuco (prototipo)")
     p_all = sub.add_parser("all", help="ingest + build + analyze")
     p_all.add_argument("--n-perm", type=int, default=999)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -56,6 +57,13 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(g["meta"]["final"], indent=2))
         for n in g["neighbors_of_reference"][:8]:
             print(f'  {n["ficha_id"]:<10} sim={n["sim"]:.3f} rank_quipublast={n["rank"]}')
+    if args.cmd == "vision":
+        from knotzero.vision.reader import run_huanuco
+
+        r = run_huanuco()
+        c = r["comparison"]
+        print(f'cuerdas detectadas {r["detected_strands"]} / registro {r["record_strands"]}; '
+              f'colores {c["matched"]}/{c["compared"]} ({c["accuracy"]:.0%}, {c["orientation"]})')
     if args.cmd in ("analyze", "all", "report"):
         from knotzero.report import write_reports
 

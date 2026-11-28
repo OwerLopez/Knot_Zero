@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import QuipuScene from './components/QuipuScene'
 import Galaxy from './components/Galaxy'
 import AskPanel from './components/AskPanel'
+import Vision from './components/Vision'
 import { ComponentBars, NullHistogram, PowerGrid } from './components/Charts'
 import { buildColorMap, ROLE_COLORS, type ColorMap } from './lib/colors'
 import { loadColors, loadNulls, loadResults } from './lib/data'
@@ -9,7 +10,7 @@ import { loadFichaCords } from './lib/corpus'
 import type { Candidate, FichaPayload, Hit, NullSummary, Results, Status } from './lib/types'
 
 const REF = 'QU1001#1'
-type View = 'explorar' | 'ranking' | 'validacion' | 'galaxia' | 'metodo'
+type View = 'explorar' | 'ranking' | 'validacion' | 'galaxia' | 'vision' | 'metodo'
 
 const STATUS_LABEL: Record<Status, string> = {
   compatible_fuerte: 'Compatible fuerte',
@@ -58,9 +59,9 @@ export default function App() {
           </div>
         </div>
         <nav>
-          {(['explorar', 'ranking', 'validacion', 'galaxia', 'metodo'] as View[]).map((v) => (
+          {(['explorar', 'ranking', 'validacion', 'galaxia', 'vision', 'metodo'] as View[]).map((v) => (
             <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>
-              {{ explorar: 'Gemelo 3D', ranking: 'Ranking', validacion: 'Validación', galaxia: 'Galaxia IA', metodo: 'Método' }[v]}
+              {{ explorar: 'Gemelo 3D', ranking: 'Ranking', validacion: 'Validación', galaxia: 'Galaxia IA', vision: 'Visión', metodo: 'Método' }[v]}
             </button>
           ))}
         </nav>
@@ -72,6 +73,7 @@ export default function App() {
         {view === 'ranking' && <Ranking results={results} onSelect={select} />}
         {view === 'validacion' && <Validation results={results} nulls={nulls} onSelect={select} />}
         {view === 'galaxia' && <Galaxy onSelect={select} />}
+        {view === 'vision' && <Vision colorMap={colorMap} />}
         {view === 'metodo' && <Method results={results} />}
       </main>
       <footer>

@@ -104,6 +104,12 @@ footer { padding: 12px 20px; font-size: 12px; color: var(--muted); border-top: 1
 .chart-foot { font-size: 11px; color: var(--muted); }
 .pill { background: var(--accent); color: #1a1410; padding: 1px 8px; border-radius: 999px; font-size: 11px; }
 
+/* Visión */
+.vision-img { width: 100%; max-width: 760px; border-radius: 12px; border: 1px solid var(--line); margin: 12px 0; display: block; }
+.strip { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: center; margin: 8px 0; font-size: 12px; color: var(--muted); }
+.strip > div { display: flex; gap: 3px; flex-wrap: wrap; }
+.strip i { width: 14px; height: 34px; border-radius: 3px; display: inline-block; border: 1px solid #00000055; }
+
 /* Asistente */
 .ask { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
 .ask h3 { margin: 0 0 4px; font-size: 15px; }

@@ -30,6 +30,9 @@ REFERENCE_ID = "QU1001#1"
 @dataclass(frozen=True)
 class RunConfig:
     n_perm: int = 999
+    n_perm_refine: int = 19_999
+    n_perm_refine_groups: int = 4_999
+    refine_top: int = 30
     n_perm_power: int = 199
     stability_runs: int = 200
     strong_score: float = 0.75
@@ -103,6 +106,21 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
         nc = cord_permutation_null(engine, f, cfg.n_perm, cfg.seed)
         ng = group_permutation_null(engine, f, cfg.n_perm, cfg.seed)
         rows.append({"ficha": f, "hit": hit, "null_cords": nc, "null_groups": ng})
+
+    # Permutaciones adaptativas: con 999 mezclas el p mínimo es 0.001 (E ≥ 0.4 en 408 fichas).
+    # Para las fichas en el piso de resolución o en la cabeza del ranking se refina con más
+    # mezclas, como en los tests de permutación secuenciales.
+    by_score = sorted(rows, key=lambda r: -r["hit"]["score"])[: cfg.refine_top]
+    refine = {id(r) for r in by_score} | {
+        id(r) for r in rows if r["null_cords"].p_value <= 5 / (cfg.n_perm + 1)}
+    for r in rows:
+        if id(r) not in refine:
+            continue
+        r["null_cords"] = cord_permutation_null(engine, r["ficha"], cfg.n_perm_refine, cfg.seed)
+        if r["null_groups"].p_value <= 5 / (cfg.n_perm + 1):
+            r["null_groups"] = group_permutation_null(engine, r["ficha"], cfg.n_perm_refine_groups,
+                                                      cfg.seed)
+    log.info("refinadas %d fichas con %d mezclas", len(refine), cfg.n_perm_refine)
 
     p_c = np.array([r["null_cords"].p_value for r in rows])
     p_g = np.array([r["null_groups"].p_value for r in rows])
