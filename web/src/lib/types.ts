@@ -1,0 +1,122 @@
+export type Status =
+  | 'compatible_fuerte'
+  | 'compatible'
+  | 'parecido_no_significativo'
+  | 'no_compatible'
+  | 'no_evaluable'
+
+export interface Components {
+  balance: number
+  head_share: number
+  head_equality: number
+  c_ratio: number
+  c_equality: number
+  color_echo: number
+  subsidiaries: number
+}
+
+export interface Hit {
+  window: number
+  groups: number[]
+  group_positions: [number, number][]
+  c_positions: [number, number] | null
+  raw_score: number
+  completeness: number
+  resolution?: number
+  score: number
+  components: Components
+  known_sums: Record<'A1' | 'B1' | 'A2' | 'B2' | 'C1' | 'C2', number | null>
+  sums_are_lower_bounds: boolean
+  missing_positions: number[]
+}
+
+export interface Candidate {
+  rank: number
+  ficha_id: string
+  quipu_id: string
+  okr_id: string | null
+  alias: string | null
+  provenance: string | null
+  museum: string | null
+  n_pendants: number
+  n_groups: number
+  ficha_completeness: number
+  score: number
+  raw_score: number
+  window_completeness: number
+  p_cords: number
+  q_cords: number
+  e_value: number
+  p_groups: number
+  q_groups: number
+  stability_top5: number
+  status: Status
+  hit: Hit
+}
+
+export interface NullSummary {
+  model: 'cords' | 'groups'
+  observed: number
+  p_value: number
+  n_perm: number
+  null_mean: number | null
+  null_q95: number | null
+  null_q99: number | null
+  hist: number[]
+  edges: number[]
+}
+
+export interface PowerCell {
+  noise: number
+  missing: number
+  n: number
+  located: number
+  recall: number
+}
+
+export interface Results {
+  meta: { tool: string; version: string; generated_at: string; runtime_s: number; config: Record<string, unknown> }
+  motif: Record<string, unknown> & { reference: Record<string, number> }
+  corpus: {
+    fichas_total: number
+    fichas_evaluables: number
+    fichas_no_evaluables: number
+    pendants_total: number
+    pendants_known: number
+    status_counts: Partial<Record<Status, number>>
+    significant_cords_q10: number
+    expected_by_chance_p05: number
+    observed_p05: number
+  }
+  controls: {
+    positive_reference: { ficha_id: string; hit: Hit; null_cords: NullSummary; null_groups: NullSummary }
+    power_analysis: { grid: PowerCell[]; false_positive_rate: number; alpha: number; n_perm: number; n_hosts: number }
+  }
+  candidates: Candidate[]
+  reference_groups: [number, number][]
+  not_evaluable: { ficha_id: string; quipu_id: string; okr_id: string | null; n_pendants: number; n_groups: number; reason: string }[]
+}
+
+export interface CordRow {
+  pos: number
+  cord_id: string
+  value: number | null
+  known: boolean
+  color: string | null
+  group: number
+  subsidiaries: number
+}
+
+export interface FichaPayload {
+  ficha_id: string
+  quipu_id: string
+  okr_id: string | null
+  meta: Record<string, unknown>
+  cords: CordRow[]
+}
+
+export interface AscherColor {
+  code: string
+  description: string
+  hex: string
+}

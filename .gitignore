@@ -1,0 +1,11 @@
+/data/
+mlruns/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.env
+node_modules/
+web/dist/
+.pytest_cache/
+.ruff_cache/
