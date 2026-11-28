@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
 import type { Group } from 'three'
 import type { CordRow } from '../lib/types'
@@ -10,7 +10,9 @@ import { patternColors, type ColorMap } from '../lib/colors'
 type Sample = Extract<EngineEvent, { kind: 'shuffle' }>
 const spanish = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 4 })
 
-function MovingCord({ index, from, extent, color }: { index: number; from: number; extent: number; color: string }) {
+function MovingCord({ index, from, extent, color, length }: {
+  index: number; from: number; extent: number; color: string; length: number
+}) {
   const group = useRef<Group>(null)
   const target = (index / Math.max(1, extent - 1) - 0.5) * 12
   useFrame((_, delta) => {
@@ -20,8 +22,13 @@ function MovingCord({ index, from, extent, color }: { index: number; from: numbe
     group.current.position.z += (Math.abs(distance) * 0.28 - group.current.position.z) * (1 - Math.exp(-8 * delta))
   })
   return <group ref={group} position={[(from / Math.max(1, extent - 1) - 0.5) * 12, 0.9, 0]}>
-    <mesh position={[0, -1, 0]}><cylinderGeometry args={[0.018, 0.018, 2, 5]} /><meshBasicMaterial color={color} /></mesh>
+    <mesh position={[0, -length / 2, 0]}><cylinderGeometry args={[0.018, 0.018, length, 5]} /><meshBasicMaterial color={color} /></mesh>
   </group>
+}
+
+function ShuffleCamera() {
+  const size = useThree((state) => state.size)
+  return <OrthographicCamera makeDefault position={[0, 0, 10]} zoom={Math.min(size.width / 13, size.height / 3)} />
 }
 
 export default function ShuffleLab({ cords, rule, colors, initial = 99, auto = false }: {
@@ -70,6 +77,7 @@ export default function ShuffleLab({ cords, rule, colors, initial = 99, auto = f
   const order = sample?.order ?? cords.map((_, i) => i)
   const targets = Array<number>(cords.length)
   order.forEach((id, i) => { targets[id] = i })
+  const tallest = Math.max(1, ...cords.map((c) => Math.log1p(c.value ?? 0)))
   const bins = sample?.bins ?? Array<number>(20).fill(0)
   const max = Math.max(1, ...bins)
   return <section className="research-card shuffle-lab">
@@ -83,8 +91,10 @@ export default function ShuffleLab({ cords, rule, colors, initial = 99, auto = f
       {loading && <button onClick={cancel}>Detener</button>}
     </div>
     {gl ? <div className="shuffle-canvas"><Canvas dpr={1} gl={{ antialias: true }} fallback={<p>La visualización 3D requiere WebGL.</p>}>
-      <OrthographicCamera makeDefault position={[0, 0, 10]} zoom={43} />
-      {cords.map((cord, i) => <MovingCord key={cord.cord_id} index={targets[i]} from={i} extent={cords.length} color={patternColors(cord.color, colors)[0]} />)}
+      <ShuffleCamera />
+      {cords.map((cord, i) => <MovingCord key={cord.cord_id} index={targets[i]} from={i} extent={cords.length}
+        length={cord.known ? 0.35 + 1.55 * Math.log1p(cord.value ?? 0) / tallest : 0.28}
+        color={patternColors(cord.color, colors)[0]} />)}
     </Canvas></div> : <div className="shuffle-fallback" aria-hidden="true">{order.map((i) => <i key={i} style={{ background: patternColors(cords[i].color, colors)[0] }} />)}</div>}
     <svg className="shuffle-hist" viewBox="0 0 420 98" role="img" aria-label="Histograma de puntajes barajados. El eje horizontal va de cero a uno.">
       {bins.map((n, i) => <rect key={i} x={10 + i * 20} y={75 - n / max * 62} width="17" height={n / max * 62} fill="#7dab9f"><title>{`${i / 20}–${(i + 1) / 20}: ${n}`}</title></rect>)}

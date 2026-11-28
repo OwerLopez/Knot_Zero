@@ -3945,8 +3945,8 @@
    },
    "groups_with_spacing": 12,
    "knot_verification": {
-    "verificado": 0,
-    "sin_nudos_aceptados": 16,
+    "verificado": 16,
+    "sin_nudos_aceptados": 0,
     "sin_valor": 0,
     "discrepancia": 0,
     "cords": 16
@@ -4599,8 +4599,8 @@
    },
    "groups_with_spacing": 37,
    "knot_verification": {
-    "verificado": 0,
-    "sin_nudos_aceptados": 16,
+    "verificado": 16,
+    "sin_nudos_aceptados": 0,
     "sin_valor": 0,
     "discrepancia": 0,
     "cords": 16
@@ -12430,8 +12430,8 @@
    },
    "groups_with_spacing": 45,
    "knot_verification": {
-    "verificado": 0,
-    "sin_nudos_aceptados": 18,
+    "verificado": 18,
+    "sin_nudos_aceptados": 0,
     "sin_valor": 4,
     "discrepancia": 0,
     "cords": 22
@@ -13967,8 +13967,8 @@
    },
    "groups_with_spacing": 4,
    "knot_verification": {
-    "verificado": 0,
-    "sin_nudos_aceptados": 14,
+    "verificado": 14,
+    "sin_nudos_aceptados": 0,
     "sin_valor": 0,
     "discrepancia": 0,
     "cords": 14
@@ -23619,8 +23619,8 @@
    },
    "groups_with_spacing": 11,
    "knot_verification": {
-    "verificado": 0,
-    "sin_nudos_aceptados": 15,
+    "verificado": 15,
+    "sin_nudos_aceptados": 0,
     "sin_valor": 3,
     "discrepancia": 0,
     "cords": 18
@@ -28285,8 +28285,8 @@
    },
    "groups_with_spacing": 7,
    "knot_verification": {
-    "verificado": 0,
-    "sin_nudos_aceptados": 18,
+    "verificado": 18,
+    "sin_nudos_aceptados": 0,
     "sin_valor": 0,
     "discrepancia": 0,
     "cords": 18

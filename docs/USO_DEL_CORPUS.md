@@ -2,7 +2,7 @@
 
 ## Qué quipus usamos
 
-* **Corpus:** Open Quipu *Medium* (commit fijado `00f56d7`), 587 fichas KH de 600 quipus QU, 37526 colgantes de nivel 1 (24802 con valor conocido).
+* **Corpus:** Open Quipu *Medium*, 600 entradas QU de inventario y 587 fichas KH de 582 identificadores QU con colgantes. Se registran 37526 colgantes de nivel 1 (24802 con valor conocido).
 * **Referencia:** ficha QU1001 (reproducción moderna de Huánuco) — sólo para derivar la firma y como control positivo; **no** compite en el ranking.
 * **Enriquecimiento:** edición *Large* → diccionario oficial de colores Ascher (ISCC-NBS → sRGB) para el gemelo 3D.
 
@@ -11,7 +11,7 @@
 1. Unidad de análisis = ficha (quipu + registro KH); el orden se toma de `recorded_order` (desempate por id).
 2. Sólo colgantes de nivel 1 forman la secuencia; las subsidiarias se cuentan por cuerda.
 3. Grupos = corridas contiguas de `okr_group_id`.
-4. Evaluables: fichas con ≥ 4 grupos (371). No evaluables: 216 (se listan abajo, no se cuentan como negativas).
+4. Escaneadas: fichas con ≥ 4 grupos (408). Evaluables con una ventana que cumple la completitud mínima: 371. No evaluables: 216 (se listan abajo con su motivo).
 5. Valores con `value_status` ≠ `available` se tratan como **desconocidos**, nunca como cero.
 6. Sin muestreo: se evalúa el corpus completo; las permutaciones usan semillas fijas por ficha.
 
@@ -21,14 +21,14 @@
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.07 | 0.021 | 94% | 52% |
 | 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.12 | 0.003 | 96% | 37% |
-| 3 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 1.93 | 0.008 | 32% | 41% |
+| 3 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + 1737 · (2875 + 2953) + 1690 | 0.750 | 1.93 | 0.008 | 32% | 41% |
 | 4 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% | 44% |
 | 5 | QU0212 | KH0218 | probably Central Coast Late Period | (114 + 114) + 2 · (124 + 112) + 2 | 0.735 | 2.33 | 0.019 | 4% | 37% |
 | 6 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 2.58 | 0.007 | 20% | 26% |
 | 7 | QU0343 | KH0359 | Paracas | (390 + 390) + 41 · (406 + 406) + 38 | 0.726 | 2.65 | 0.104 | 0% | 33% |
 | 8 | QU0501 | KH0516 | Incahuasi | (228 + 199) + 26 · (199 + 189) + 28 | 0.721 | 2.81 | 0.017 | 8% | 23% |
-| 9 | QU0312 | KH0325 | Santa | (≥96 + ≥81) + ≥4 · (≥99 + ≥97) + ≥4 | 0.684 | 4.69 | 0.012 | 0% | 20% |
-| 10 | QU0078 | KH0081 | Monte de Cacatilla, Valle de Nazca | (≥2212 + ≥1852) + ≥98 · (≥2250 + ≥1740) + ≥33 | 0.671 | 5.68 | 0.028 | 0% | 30% |
+| 9 | QU0312 | KH0325 | Santa | (≥96 + 81) + 4 · (99 + 97) + 4 | 0.684 | 4.69 | 0.012 | 0% | 20% |
+| 10 | QU0078 | KH0081 | Monte de Cacatilla, Valle de Nazca | (2212 + ≥1852) + 98 · (2250 + 1740) + 33 | 0.671 | 5.68 | 0.028 | 0% | 30% |
 
 Distribución de estados: Compatible fuerte: 3, Compatible: 10, Parecido, no significativo: 33, No compatible: 325, No evaluable: 216.
 

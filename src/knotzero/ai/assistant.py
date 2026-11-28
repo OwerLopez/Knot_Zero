@@ -18,6 +18,7 @@ import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+import httpx
 import numpy as np
 
 from knotzero.ai.guard import check, check_roles
@@ -60,9 +61,9 @@ class Answer:
 
 
 class Assistant:
-    def __init__(self, retrieval: bool = True) -> None:
+    def __init__(self, retrieval: bool = True, model: str | None = None) -> None:
         load_env()
-        self.model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
         self.fallback_models = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
                                 "gemini-3.5-flash-lite", "gemini-2.5-flash"]
         self.embed_model = os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001")
@@ -70,8 +71,14 @@ class Assistant:
         self.client = None
         if key:
             from google import genai
+            from google.genai import types
 
-            self.client = genai.Client(api_key=key)
+            if retrieval:
+                self.client = genai.Client(api_key=key)
+            else:
+                self.fallback_models = ["gemini-3.5-flash-lite", os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")]
+                self.client = genai.Client(api_key=key, http_options=types.HttpOptions(
+                    timeout=18_000, retry_options=types.HttpRetryOptions(attempts=1)))
         if retrieval:
             self.chunks = build_chunks()
             self._tfidf()
@@ -152,11 +159,13 @@ class Assistant:
         cfg = types.GenerateContentConfig(
             system_instruction=SYSTEM, temperature=temperature,
             response_mime_type="application/json" if json_mode else "text/plain")
-        for model in [self.model] + [m for m in self.fallback_models if m != self.model]:
+        for model in dict.fromkeys([self.model, *self.fallback_models]):
             try:
                 out = self.client.models.generate_content(model=model, contents=prompt, config=cfg).text or ""
                 self.model = model  # recuerda el primero que funcione
                 return out
+            except httpx.TimeoutException:
+                log.warning("modelo %s agotó el tiempo de espera", model)
             except (errors.ClientError, errors.ServerError) as e:
                 # 404: modelo retirado · 429: cuota · 5xx: saturado -> siguiente modelo
                 if getattr(e, "code", None) not in (404, 429, 500, 503):

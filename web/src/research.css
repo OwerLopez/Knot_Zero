@@ -37,6 +37,7 @@
 .map-routes { fill: none; stroke: #e5ae65; stroke-width: 1px; stroke-opacity: .8; }
 .map-pin { fill: #8bcec1; stroke: #182923; stroke-width: 1.6px; cursor: pointer; }
 .map-pin.selected, .map-pin:focus { fill: #ffd18f; stroke: #fff1cb; }
+.map-label { fill: #fff0d7; stroke: #211a14; stroke-width: 2px; paint-order: stroke; font-size: 9px; pointer-events: none; }
 .map-area { fill: #578c8d; stroke: #a3d3cd; stroke-width: 1.5px; }
 .wall-canvas { height: clamp(410px, 62vw, 600px); }
 .wall-fallback { display: grid; grid-template-columns: repeat(25, 1fr); gap: 4px; }

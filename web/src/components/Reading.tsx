@@ -53,7 +53,7 @@ export default function Reading({ candidate, onPrint }: { candidate: Candidate; 
     </div>
     {error && <p role="alert">{error}</p>}
     {downloadError && <p role="alert">{downloadError}</p>}
-    {reading && <div aria-live="polite"><h3>Interpretación histórica posible</h3>{summarize(reading.interpretation)}
+    {reading && <div aria-live="polite"><h3>Hipótesis etnohistórica a contrastar</h3>{summarize(reading.interpretation)}
       <h3>Límites y evidencia pendiente</h3>{summarize(reading.limits)}<p className="muted">Lectura generada con {reading.model}.</p></div>}
     <p className="muted">La compatibilidad estructural permite proponer comparaciones. La lectura requiere revisión experta y no constituye una traducción.</p>
   </section>

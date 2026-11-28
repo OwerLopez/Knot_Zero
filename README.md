@@ -48,15 +48,15 @@ real o coincidencia.
 
 > Corrida reproducible (semilla fija) · generado automáticamente desde `artifacts/results.json`.
 
-* **371** fichas evaluadas de 587 (216 no evaluables por tener menos de 4 grupos).
-* **Control positivo:** QU1001 obtiene puntaje 1.00 y supera a sus mezclas (p = <0.001 cuerdas · 0.002 grupos).
-* **Potencia:** un gemelo de Huánuco escondido en 100 fichas reales se recupera en el 98% de los casos aun con 10% de ruido.
-* **Calibración:** en 355 fichas reales barajadas, la fracción con p ≤ 0.05 es 4.2% (esperado 5 %, margen ±1,1 pts); con p ≤ 0.01 es 1.1%. Los p-valores no exageran.
-* **Datos verificados por nudos:** cada valor de las ventanas del top 5 coincide con la suma de sus nudos en la edición Large (0 discrepancias en todo el corpus).
-* **No es casualidad:** por azar esperaríamos ~18.6 fichas con p ≤ 0.05; observamos **72**; 24 sobreviven la corrección BH (q ≤ 0.10).
+* **371** fichas evaluadas de 587 (216 sin grupos suficientes o ventana elegible).
+* **Control positivo:** QU1001 obtiene puntaje 1.00 y supera a sus mezclas (p = 0.0002 cuerdas · 0.002 grupos).
+* **Potencia:** un gemelo de Huánuco escondido en 100 fichas reales se recupera en el 98% de los casos con 10% de ruido y 0% de valores borrados.
+* **Calibración:** en 355 fichas reales barajadas, la fracción con p ≤ 0.05 es 4.2% (nominal 5 %); con p ≤ 0.01 es 1.1%.
+* **Cotejo por nudos:** 83 de 85 posiciones de las ventanas del top 5 tienen valor verificado con los nudos aceptados en Large.
+* **Contraste con la mezcla de cuerdas:** por azar esperaríamos ~18.6 fichas con p ≤ 0.05; observamos **72**; 24 sobreviven la corrección BH (q ≤ 0.10).
 * Estados: Compatible fuerte 3, Compatible 10, Parecido, no significativo 33, No compatible 325, No evaluable 216.
-* **Misma regla, corpus real vs barajado (puntaje ≥ 0.60):** 46 fichas en el corpus real; en 4999 corpus barajados, media 14.22 y máximo 24 (p = <0.001).
-* **Misma regla, corpus real vs barajado (puntaje ≥ 0.75):** 7 fichas en el corpus real; en 4999 corpus barajados, media 1.93 y máximo 7 (p = <0.001).
+* **Misma regla, corpus real vs barajado (puntaje ≥ 0.60):** 46 fichas en el corpus real; en 4999 corpus barajados, media 14.22 y máximo 24 (p = 0.0002).
+* **Misma regla, corpus real vs barajado (puntaje ≥ 0.75):** 7 fichas en el corpus real; en 4999 corpus barajados, media 1.93 y máximo 7 (p = 0.0004).
 
 ### Los cinco quipus que mejor representan el modelo
 
@@ -64,7 +64,7 @@ real o coincidencia.
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.07 | 0.021 | 94% | 52% |
 | 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.12 | 0.003 | 96% | 37% |
-| 3 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 1.93 | 0.008 | 32% | 41% |
+| 3 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + 1737 · (2875 + 2953) + 1690 | 0.750 | 1.93 | 0.008 | 32% | 41% |
 | 4 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% | 44% |
 | 5 | QU0212 | KH0218 | probably Central Coast Late Period | (114 + 114) + 2 · (124 + 112) + 2 | 0.735 | 2.33 | 0.019 | 4% | 37% |
 
@@ -211,6 +211,10 @@ pip install -e ".[dev,api,ml,ai,vision,orchestration]"
 Para ejecutar la experiencia completa, instala los extras `api,ai`, ejecuta `knotzero all` y
 `knotzero ocr`, compila la web con `npm ci` y `npm run build` desde `web/` y sirve ambos con
 `uvicorn knotzero.api.app:app`. La lectura requiere `GEMINI_API_KEY` y las páginas OCR de Murra.
+En Windows, con Poppler y el paquete de reconocimiento en español instalados, también puedes
+producir el OCR localmente con `powershell -NoProfile -File scripts/ocr-murra-windows.ps1`.
+El script lee el PDF descargado y conserva su paginación.
+
 Si Frontend y FastAPI están desplegados por separado, configura `VITE_API_URL` durante la
 compilación de la web. La configuración estática de Vercel sirve la búsqueda, la simulación,
 el mapa, la historia, el muro y la vista imprimible. El visor medido, la lectura y el PDF
@@ -255,8 +259,8 @@ docs/              método · uso del corpus · referencias · guion del pitch
   recalculan desde el lakehouse cada suma publicada en el ranking; además API y servidor MCP.
   CI en GitHub Actions con `ruff` + `pytest`.
 * **Verificación por nudos.** Con la edición Large se recalcula el valor de cada colgante desde
-  sus nudos aceptados: 24 358 coinciden exactamente, 0 discrepancias (contrato de datos), 444 sin
-  nudos aceptados quedan marcados.
+  sus nudos aceptados de los registros OKR y Ascher. En la edición fijada, los 24 802 colgantes
+  arqueológicos con valor conocido concuerdan con el registro de nudos.
 * **Gobernanza de datos.** El corpus **no se redistribuye** (bases, sección 8): se descarga de la
   fuente oficial; la web lo lee en tiempo de ejecución; el repositorio sólo contiene resultados derivados.
 * **Despliegue continuo.** Cada push a `main` publica la web en Vercel.
@@ -274,7 +278,7 @@ docs/              método · uso del corpus · referencias · guion del pitch
 
 * Una coincidencia es **evidencia de una estructura compatible**, no una traducción del quipu ni una
   prueba de que registraba lo mismo.
-* 179 fichas tienen menos de 4 grupos de colgantes: se reportan como **no evaluables**, no como negativas.
+* Las fichas sin cuatro grupos o sin una ventana con datos suficientes se reportan como **no evaluables**.
 * Pesos y tolerancias son explícitos y públicos; su efecto se cuantifica con la estabilidad del ranking.
 * Quipu2Vec y Quipu Vision son señales complementarias; el ranking oficial depende sólo del motor
   estadístico.

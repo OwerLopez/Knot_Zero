@@ -60,9 +60,16 @@ def build_bronze(con: duckdb.DuckDBPyConnection) -> None:
         con.execute(
             """
             CREATE OR REPLACE TABLE bronze.large_knot_value AS
+            WITH source_knots AS (
+                SELECT 'okr:cord:' || CORD_ID AS cord_id, KNOT_ID, knot_value_type
+                FROM src_large.okr_knot
+                UNION ALL
+                SELECT 'as1_as9:cord:' || CORD_ID AS cord_id, KNOT_ID, knot_value_type
+                FROM src_large.as1_as9_knot
+            )
             SELECT a.cord_id, SUM(k.knot_value_type) AS knot_value, COUNT(*) AS n_knots
             FROM src_large.accepted_knot AS a
-            JOIN src_large.okr_knot AS k ON k.KNOT_ID = a.okr_knot_id
+            JOIN source_knots AS k ON k.KNOT_ID = a.okr_knot_id AND k.cord_id = a.cord_id
             GROUP BY a.cord_id
             """
         )

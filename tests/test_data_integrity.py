@@ -79,7 +79,8 @@ def test_huanuco_reference_matches_official_sheet(con):
 def test_values_agree_with_knots(con):
     counts = dict(con.execute("SELECT status, COUNT(*) FROM gold.knot_check GROUP BY 1").fetchall())
     assert counts.get("discrepancia", 0) == 0
-    assert counts["verificado"] > 20_000
+    assert counts["verificado"] == 24_802
+    assert counts.get("sin_nudos_aceptados", 0) == 0
 
 
 def test_missing_values_are_never_zero(con):

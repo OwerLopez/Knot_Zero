@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { Color } from 'three'
-import { OrthographicCamera } from '@react-three/drei'
+import { OrthographicCamera, OrbitControls } from '@react-three/drei'
 import { loadCorpusFichas, loadInventory, type InventoryEntry } from '../lib/corpus'
 import { patternColors, type ColorMap } from '../lib/colors'
 import type { Candidate, CordRow, Results } from '../lib/types'
@@ -57,9 +57,12 @@ function WallCamera({ count }: { count: number }) {
   const frameWidth = col * width
   const frameHeight = rows * height
   const zoom = 0.93 * Math.min(size.width / frameWidth, size.height / frameHeight)
-  return <OrthographicCamera makeDefault
-    position={[(frameWidth - width) / 2 + width * 0.38, -(frameHeight - height) / 2 - height * 0.35, 60]}
-    zoom={zoom || 1} />
+  const x = (frameWidth - width) / 2 + width * 0.38
+  const y = -(frameHeight - height) / 2 - height * 0.35
+  return <><OrthographicCamera makeDefault position={[x, y, 60]} zoom={zoom || 1} />
+    <OrbitControls makeDefault target={[x, y, 0]} enableZoom={false} enablePan={false}
+      minPolarAngle={Math.PI / 3} maxPolarAngle={2 * Math.PI / 3}
+      minAzimuthAngle={-Math.PI / 5} maxAzimuthAngle={Math.PI / 5} /></>
 }
 
 export default function CorpusWall({ results, colors, onSelect, auto = false }: {

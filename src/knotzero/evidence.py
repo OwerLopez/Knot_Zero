@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from html import escape
 from io import BytesIO
+from pathlib import Path
 
+import reportlab
 from reportlab.graphics.shapes import Drawing, Line, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from knotzero.data.lakehouse import connect
@@ -19,6 +24,18 @@ _ACCENT = colors.HexColor("#13675D")
 _INK = colors.HexColor("#172724")
 _LINE = colors.HexColor("#DAE4E1")
 _BARS = ("#A3621B", "#D28C3F", "#C3A050", "#286F87", "#398874", "#C3A050")
+
+
+_FONT = "EvidenceSans"
+_BOLD = "EvidenceSans-Bold"
+
+
+@lru_cache(maxsize=1)
+def _register_fonts() -> None:
+    font_dir = Path(reportlab.__file__).parent / "fonts"
+    pdfmetrics.registerFont(TTFont(_FONT, str(font_dir / "Vera.ttf")))
+    pdfmetrics.registerFont(TTFont(_BOLD, str(font_dir / "VeraBd.ttf")))
+    pdfmetrics.registerFontFamily(_FONT, normal=_FONT, bold=_BOLD)
 
 
 def _number(value, decimals=4) -> str:
@@ -50,28 +67,30 @@ def _alignment(reference: dict, hit: dict, label: str) -> Drawing:
     for i, (role, shade) in enumerate(zip(_ROLES, _BARS, strict=True)):
         x = 81 + i * 67
         color = colors.HexColor(shade)
-        drawing.add(String(x, 91, role, fontName="Helvetica-Bold", fontSize=10, fillColor=_INK))
+        drawing.add(String(x, 91, role, fontName=_BOLD, fontSize=10, fillColor=_INK))
         drawing.add(Line(x + 25, 40, x + 25, 61, strokeColor=color, strokeWidth=0.6))
         for data, y in ((reference, 73), (hit, 26)):
             value = data["known_sums"][role]
-            drawing.add(String(x, y, _value(data, role), fontSize=8, fillColor=_INK))
+            drawing.add(String(x, y, _value(data, role), fontName=_FONT, fontSize=8, fillColor=_INK))
             drawing.add(Rect(x, y - 9, 60, 4, fillColor=_LINE, strokeColor=None))
             if value:
                 drawing.add(Rect(x, y - 9, 60 * value / maximum, 4, fillColor=color, strokeColor=None))
-    drawing.add(String(0, 73, "Huánuco", fontName="Helvetica-Bold", fontSize=9, fillColor=_INK))
-    drawing.add(String(0, 26, label, fontName="Helvetica-Bold", fontSize=9, fillColor=_INK))
+    drawing.add(String(0, 73, "Huánuco", fontName=_BOLD, fontSize=9, fillColor=_INK))
+    drawing.add(String(0, 26, label, fontName=_BOLD, fontSize=9, fillColor=_INK))
     return drawing
 
 
 def candidate_pdf(candidate: dict, results: dict, nulls: dict | None, measured: dict | None) -> bytes:
+    _register_fonts()
     sink = BytesIO()
     title = "Evidencia arqueológica · " + candidate["quipu_id"]
     doc = SimpleDocTemplate(sink, pagesize=A4, leftMargin=48, rightMargin=48, topMargin=44, bottomMargin=44,
                             title=title, author="KnotZero")
     styles = getSampleStyleSheet()
+    styles["Title"].fontName = styles["Heading2"].fontName = _BOLD
     styles["Title"].textColor = _INK
     styles["Heading2"].textColor = _ACCENT
-    body = ParagraphStyle("KnotZeroBody", parent=styles["BodyText"], leading=15, textColor=_INK)
+    body = ParagraphStyle("KnotZeroBody", parent=styles["BodyText"], fontName=_FONT, leading=15, textColor=_INK)
     small = ParagraphStyle("KnotZeroSmall", parent=body, fontSize=9, leading=12)
     hit = candidate["hit"]
     label = candidate["quipu_id"] + " / " + (candidate["okr_id"] or "KH sin registrar")
@@ -84,9 +103,9 @@ def candidate_pdf(candidate: dict, results: dict, nulls: dict | None, measured: 
         result = Table(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
         result.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), _ACCENT), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("ROWBACKGROUNDS", (0, 1), (-1, -1),
+            ("FONTNAME", (0, 0), (-1, 0), _BOLD), ("ROWBACKGROUNDS", (0, 1), (-1, -1),
                                                                   [colors.white, colors.HexColor("#F3F7F5")]),
-            ("FONTNAME", (0, 1), (-1, -1), "Helvetica"), ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("FONTNAME", (0, 1), (-1, -1), _FONT), ("FONTSIZE", (0, 0), (-1, -1), 9),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 6), ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ]))
         return result
@@ -183,7 +202,7 @@ def candidate_pdf(candidate: dict, results: dict, nulls: dict | None, measured: 
                       table(cord_rows, [35, 39, 127, 49, 52, 63, 110])])
 
     def footer(canvas, document):
-        canvas.setFont("Helvetica", 8)
+        canvas.setFont(_FONT, 8)
         canvas.setFillColor(_ACCENT)
         canvas.drawString(48, 25, "KnotZero · " + label)
         canvas.drawRightString(A4[0] - 48, 25, f"Página {document.page}")

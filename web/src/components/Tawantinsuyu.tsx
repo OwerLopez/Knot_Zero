@@ -18,6 +18,10 @@ const locations = new Map<number, { aliases: string[]; context: string }>([
   [54, { aliases: ['ica'], context: 'Referencia regional de procedencia' }],
   [57, { aliases: ['santa'], context: 'Referencia regional de procedencia' }],
 ])
+const mapLabels = new Map<number, [string, number, number]>([
+  [120, ['Incahuasi', 8, 9]], [188, ['Leymebamba', 8, -4]], [62, ['Ocucaje', 8, 9]],
+  [1, ['Pachacámac', -65, 0]], [245, ['Huánuco Pampa', 8, -5]], [14, ['Cusco', 8, 8]],
+])
 const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const query = (service: string, params: Record<string, string>) =>
   service + '/query?' + new URLSearchParams({ f: 'geojson', outSR: '4326', ...params }).toString()
@@ -103,11 +107,14 @@ export default function Tawantinsuyu({ results, onSelect }: { results: Results; 
           if (geometry?.type !== 'Point' || properties.OBJECTID === undefined) return null
           const [x, y] = xy(geometry.coordinates)
           const id = properties.OBJECTID
-          return <circle key={id} className={active === id ? 'map-pin selected' : 'map-pin'} cx={x} cy={y} r={active === id ? 7 : 4.8}
+          const label = mapLabels.get(id)
+          return <g key={id}><circle className={active === id ? 'map-pin selected' : 'map-pin'} cx={x} cy={y} r={active === id ? 7 : 4.8}
             role="button" tabIndex={0} aria-label={properties.nodnomb}
             onClick={() => setActive(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(id) } }}>
             <title>{properties.nodnomb}</title>
           </circle>
+            {label && <text x={x + label[1]} y={y + label[2]} className="map-label" aria-hidden="true">{label[0]}</text>}
+          </g>
         })}
       </svg>
       <section className="research-card">

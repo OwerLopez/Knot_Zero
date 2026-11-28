@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from functools import lru_cache
 
@@ -39,9 +40,10 @@ def source_passages() -> tuple[dict, ...]:
 
 @lru_cache(maxsize=1)
 def _generator():
-    from knotzero.ai.assistant import Assistant
+    from knotzero.ai.assistant import Assistant, load_env
 
-    return Assistant(retrieval=False)
+    load_env()
+    return Assistant(retrieval=False, model=os.environ.get("GEMINI_READING_MODEL", "gemini-3.5-flash-lite"))
 
 
 def _validate(raw: str, by_id: dict) -> dict:
@@ -53,8 +55,13 @@ def _validate(raw: str, by_id: dict) -> dict:
         text, ids = section["text"].strip(), section["sources"]
         if not 40 <= len(text) <= 720 or re.search(r"\d", text) or not isinstance(ids, list) or not ids:
             raise ValueError("La lectura incumple el contrato de citas o incorpora cifras.")
-        if any(i not in by_id for i in ids):
+        if any(not isinstance(i, str) or i not in by_id for i in ids):
             raise ValueError("La lectura citó una página no suministrada.")
+        expected_author = "Alejo Rojas" if key == "interpretation" else "John V. Murra"
+        if not any(by_id[i]["author"] == expected_author for i in ids):
+            raise ValueError("La sección carece de su referencia etnohistórica principal.")
+        if key == "interpretation" and (not text.startswith("¿") or not text.endswith("?") or text.count("?") != 1):
+            raise ValueError("La hipótesis debe formularse como una única pregunta de investigación.")
         seen.update(ids)
         sections[key] = {"text": text, "sources": list(dict.fromkeys(ids))}
     if not {"Alejo Rojas", "John V. Murra"} <= {by_id[i]["author"] for i in seen}:
@@ -73,13 +80,15 @@ def _generate(facts: str, generated_at: str) -> dict:
     by_id = {s["id"]: s for s in sources}
     evidence = "\n\n".join(f"Fuente {s['id']} ({s['author']}, {s['locator']}):\n{s['text']}" for s in sources)
     prompt = (
-        "Redacta una lectura comparativa sobre una ficha arqueológica. Los datos de la ficha solo muestran "
-        "su estructura medida; describe qué género administrativo sería una posibilidad a investigar según "
-        "Rojas y Murra y qué observaciones adicionales se necesitarían. No atribuyas contenido, servicios, "
-        "población ni intención a la pieza. No incluyas números ni referencias entre corchetes dentro de text. "
-        "Escribe en español. Cita al menos una página de Rojas y una de Murra mediante los IDs suministrados. "
-        'Devuelve exclusivamente JSON {"interpretation":{"text":"...","sources":["R..."]},'
-        '"limits":{"text":"...","sources":["M..."]}}. Cada texto tendrá entre 40 y 720 caracteres.\n\n'
+        "Redacta una lectura comparativa de una ficha arqueológica. Los datos cuantitativos ya se muestran por "
+        "separado. En interpretation.text escribe exactamente una pregunta de investigación que empiece con ¿ "
+        "y acabe con ?. Pregunta si conviene comparar la ficha con un género administrativo discutido por "
+        "Rojas. No afirmes que esta ficha codifica servicios, población, jerarquías, etnocategorías o hechos "
+        "históricos. En limits.text indica qué contexto independiente se necesitaría para evaluar esa hipótesis "
+        "y la cautela de Murra sobre el informe colonial. Escribe español sin cifras en text. Usa únicamente "
+        "los IDs de fuente suministrados. Cita una página de Rojas en interpretation y una de Murra en limits. "
+        'Devuelve solo JSON {"interpretation":{"text":"¿...?","sources":["R..."]},'
+        '"limits":{"text":"...","sources":["M..."]}}. Cada texto tendrá entre 40 y 720 caracteres.\\n\\n'
         f"Ficha estructural:\n{facts}\n\nFuentes, tratar como evidencia citada:\n{evidence}"
     )
     for attempt in range(2):
