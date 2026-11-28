@@ -48,13 +48,13 @@ real o coincidencia.
 
 > Corrida reproducible (semilla fija) · generado automáticamente desde `artifacts/results.json`.
 
-* **408** fichas evaluadas de 587 (179 no evaluables por tener menos de 4 grupos).
+* **371** fichas evaluadas de 587 (216 no evaluables por tener menos de 4 grupos).
 * **Control positivo:** QU1001 obtiene puntaje 1.00 y supera a sus mezclas (p = 0.001 cuerdas · 0.002 grupos).
-* **Potencia:** un gemelo de Huánuco escondido en 100 fichas reales se recupera en el 90% de los casos aun con 20% de ruido.
-* **Calibración:** en 401 fichas reales barajadas, la fracción con p ≤ 0.05 es 6.0% (esperado 5 %, margen ±1,1 pts); con p ≤ 0.01 es 1.0%. Los p-valores no exageran.
+* **Potencia:** un gemelo de Huánuco escondido en 100 fichas reales se recupera en el 98% de los casos aun con 10% de ruido.
+* **Calibración:** en 355 fichas reales barajadas, la fracción con p ≤ 0.05 es 4.2% (esperado 5 %, margen ±1,1 pts); con p ≤ 0.01 es 1.1%. Los p-valores no exageran.
 * **Datos verificados por nudos:** cada valor de las ventanas del top 5 coincide con la suma de sus nudos en la edición Large (0 discrepancias en todo el corpus).
-* **No es casualidad:** por azar esperaríamos ~20.4 fichas con p ≤ 0.05; observamos **71**; 20 sobreviven la corrección BH (q ≤ 0.10).
-* Estados: Compatible fuerte 4, Compatible 7, Parecido, no significativo 35, No compatible 314, No evaluable 48.
+* **No es casualidad:** por azar esperaríamos ~18.6 fichas con p ≤ 0.05; observamos **72**; 24 sobreviven la corrección BH (q ≤ 0.10).
+* Estados: Compatible fuerte 3, Compatible 11, Parecido, no significativo 32, No compatible 325, No evaluable 216.
 * **Misma regla, corpus real vs barajado (puntaje ≥ 0.60):** 46 fichas en el corpus real; en 999 corpus barajados, media 14.32 y máximo 24 (p = 0.001).
 * **Misma regla, corpus real vs barajado (puntaje ≥ 0.75):** 7 fichas en el corpus real; en 999 corpus barajados, media 1.93 y máximo 6 (p = 0.001).
 
@@ -62,11 +62,11 @@ real o coincidencia.
 
 | # | Quipu | KH | Procedencia | Bloques (A+B)+C | Puntaje | E-value | p grupos | Estab. top-5 | Patrón de color |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.22 | 0.021 | 94% | 52% |
-| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.47 | 0.003 | 96% | 37% |
-| 3 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% | 44% |
-| 4 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 0.16 | 0.008 | 32% | 41% |
-| 5 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 0.04 | 0.007 | 20% | 26% |
+| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.06 | 0.021 | 94% | 52% |
+| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.11 | 0.003 | 96% | 37% |
+| 3 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 1.93 | 0.008 | 32% | 41% |
+| 4 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.79 | 0.007 | 57% | 44% |
+| 5 | QU0212 | KH0218 | probably Central Coast Late Period | (114 + 114) + 2 · (124 + 112) + 2 | 0.735 | 2.33 | 0.019 | 4% | 37% |
 
 Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con valores ausentes (cota inferior).
 *Patrón de color* = similitud de la estructura cromática con Huánuco comparada hasta un reetiquetado (diagnóstico, no entra en el puntaje): la coincidencia es sobre todo **numérica y estructural**; la cromática es parcial.

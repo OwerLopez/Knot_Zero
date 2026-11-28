@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 
 from knotzero.ai.assistant import load_env
 from knotzero.config import PATHS
@@ -17,6 +18,28 @@ log = logging.getLogger(__name__)
 
 PROMPT = ("Transcribe fielmente el texto de esta página en español, sin resumir ni traducir. "
           "Conserva cifras, nombres propios y notas al pie. Si hay tablas, transcríbelas fila por fila.")
+
+
+MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash"]
+
+
+def _transcribe(client, types, pdf_bytes: bytes, model: str | None, rounds: int = 4) -> str:
+    """Prueba modelos en cascada y reintenta con espera creciente si están saturados (429/5xx)."""
+    from google.genai import errors
+
+    models = [model] if model else [os.environ.get("GEMINI_MODEL", MODELS[0])] + MODELS
+    for attempt in range(rounds):
+        for m in dict.fromkeys(models):
+            try:
+                resp = client.models.generate_content(
+                    model=m, contents=[types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"), PROMPT])
+                return (resp.text or "").strip()
+            except (errors.ClientError, errors.ServerError) as e:
+                if getattr(e, "code", None) not in (404, 429, 500, 503):
+                    raise
+                log.warning("OCR: %s no disponible (%s)", m, getattr(e, "code", "?"))
+        time.sleep(15 * (attempt + 1))
+    raise RuntimeError("Gemini no disponible para OCR tras varios intentos")
 
 
 def ocr_pdf(name: str = "murra_1983_mita.pdf", model: str | None = None) -> dict[int, str]:
@@ -41,11 +64,7 @@ def ocr_pdf(name: str = "murra_1983_mita.pdf", model: str | None = None) -> dict
         tmp = PATHS.data / "ocr_page.pdf"
         with open(tmp, "wb") as f:
             w.write(f)
-        resp = client.models.generate_content(
-            model=model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
-            contents=[types.Part.from_bytes(data=tmp.read_bytes(), mime_type="application/pdf"), PROMPT],
-        )
-        done[str(i)] = (resp.text or "").strip()
+        done[str(i)] = _transcribe(client, types, tmp.read_bytes(), model)
         out.write_text(json.dumps(done, ensure_ascii=False, indent=1), encoding="utf-8")
         log.info("OCR p. %d: %d caracteres", i, len(done[str(i)]))
     return {int(k): v for k, v in done.items()}

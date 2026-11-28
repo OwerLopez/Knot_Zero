@@ -13,7 +13,7 @@ import numpy as np
 
 from knotzero.core.blast import QuipuBlast
 from knotzero.core.fichas import Ficha
-from knotzero.core.null import cord_permutation_null
+from knotzero.core.null import NotEvaluable, cord_permutation_null
 
 
 def make_twin(
@@ -66,6 +66,7 @@ def power_analysis(
     n_perm: int = 199,
     alpha: float = 0.05,
     seed: int = 7,
+    n_perm_calibration: int = 999,
 ) -> dict:
     rng = np.random.default_rng(seed)
     grid = []
@@ -79,7 +80,10 @@ def power_analysis(
                 w = int(res.window[0])
                 start = int(twin.group_starts[w]) if w >= 0 else -1
                 inside = a <= start <= b
-                nr = cord_permutation_null(engine, twin, n_perm=n_perm, seed=seed)
+                try:
+                    nr = cord_permutation_null(engine, twin, n_perm=n_perm, seed=seed)
+                except NotEvaluable:
+                    continue
                 located += inside
                 hits += inside and nr.p_value <= alpha
             n = len(sample)
@@ -92,9 +96,13 @@ def power_analysis(
         order = rng.permutation(h.n)
         shuffled = replace(h, values=h.values[order], known=h.known[order],
                            colors=h.colors[order], subsidiaries=h.subsidiaries[order])
-        pvals.append(cord_permutation_null(engine, shuffled, n_perm=n_perm, seed=seed).p_value)
+        try:
+            pvals.append(cord_permutation_null(engine, shuffled, n_perm=n_perm_calibration, seed=seed).p_value)
+        except NotEvaluable:
+            continue
     pv = np.array(pvals)
     calibration = {f"{a:.2f}": float((pv <= a).mean()) for a in (0.01, 0.05, 0.10, 0.20)}
     return {"grid": grid, "false_positive_rate": calibration[f"{alpha:.2f}"], "alpha": alpha,
             "calibration": calibration, "n_calibration": int(pv.size),
-            "n_perm": n_perm, "n_hosts": int(min(n_hosts, len(hosts)))}
+            "n_perm": n_perm, "n_perm_calibration": n_perm_calibration,
+            "n_hosts": int(min(n_hosts, len(hosts)))}

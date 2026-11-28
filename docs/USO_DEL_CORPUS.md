@@ -11,7 +11,7 @@
 1. Unidad de análisis = ficha (quipu + registro KH); el orden se toma de `recorded_order` (desempate por id).
 2. Sólo colgantes de nivel 1 forman la secuencia; las subsidiarias se cuentan por cuerda.
 3. Grupos = corridas contiguas de `okr_group_id`.
-4. Evaluables: fichas con ≥ 4 grupos (408). No evaluables: 179 (se listan abajo, no se cuentan como negativas).
+4. Evaluables: fichas con ≥ 4 grupos (371). No evaluables: 216 (se listan abajo, no se cuentan como negativas).
 5. Valores con `value_status` ≠ `available` se tratan como **desconocidos**, nunca como cero.
 6. Sin muestreo: se evalúa el corpus completo; las permutaciones usan semillas fijas por ficha.
 
@@ -19,18 +19,18 @@
 
 | # | Quipu | KH | Procedencia | Bloques (A+B)+C | Puntaje | E-value | p grupos | Estab. top-5 | Patrón de color |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.22 | 0.021 | 94% | 52% |
-| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.47 | 0.003 | 96% | 37% |
-| 3 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% | 44% |
-| 4 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 0.16 | 0.008 | 32% | 41% |
-| 5 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 0.04 | 0.007 | 20% | 26% |
-| 6 | QU0343 | KH0359 | Paracas | (390 + 390) + 41 · (406 + 406) + 38 | 0.726 | 1.02 | 0.104 | 0% | 33% |
-| 7 | QU0501 | KH0516 | Incahuasi | (228 + 199) + 26 · (199 + 189) + 28 | 0.721 | 0.18 | 0.017 | 8% | 23% |
-| 8 | QU0312 | KH0325 | Santa | (≥96 + ≥81) + ≥4 · (≥99 + ≥97) + ≥4 | 0.684 | 0.27 | 0.012 | 0% | 20% |
-| 9 | QU0498 | KH0513 | Incahuasi | (≥2657 + ≥2804) + ≥1000 · (≥2600 + ≥2592) + ≥1000 | 0.648 | 1.71 | 0.058 | 0% | 33% |
-| 10 | QU0451 | KH0466 | Ica | (264 + 235) + 35 · (262 + 330) + 34 | 0.619 | 0.02 | 0.006 | 0% | 38% |
+| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.06 | 0.021 | 94% | 52% |
+| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.11 | 0.003 | 96% | 37% |
+| 3 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 1.93 | 0.008 | 32% | 41% |
+| 4 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.79 | 0.007 | 57% | 44% |
+| 5 | QU0212 | KH0218 | probably Central Coast Late Period | (114 + 114) + 2 · (124 + 112) + 2 | 0.735 | 2.33 | 0.019 | 4% | 37% |
+| 6 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 2.60 | 0.007 | 20% | 26% |
+| 7 | QU0343 | KH0359 | Paracas | (390 + 390) + 41 · (406 + 406) + 38 | 0.726 | 2.67 | 0.104 | 0% | 33% |
+| 8 | QU0501 | KH0516 | Incahuasi | (228 + 199) + 26 · (199 + 189) + 28 | 0.721 | 2.83 | 0.017 | 8% | 23% |
+| 9 | QU0312 | KH0325 | Santa | (≥96 + ≥81) + ≥4 · (≥99 + ≥97) + ≥4 | 0.684 | 4.75 | 0.012 | 0% | 20% |
+| 10 | QU0078 | KH0081 | Monte de Cacatilla, Valle de Nazca | (≥2212 + ≥1852) + ≥98 · (≥2250 + ≥1740) + ≥33 | 0.671 | 5.73 | 0.028 | 0% | 30% |
 
-Distribución de estados: Compatible fuerte: 4, Compatible: 7, Parecido, no significativo: 35, No compatible: 314, No evaluable: 48.
+Distribución de estados: Compatible fuerte: 3, Compatible: 11, Parecido, no significativo: 32, No compatible: 325, No evaluable: 216.
 
 ## Fichas no evaluables
 
@@ -215,3 +215,40 @@ Distribución de estados: Compatible fuerte: 4, Compatible: 7, Parecido, no sign
 | QU0578#1 | KH0593 | 57 | 2 | menos de 4 grupos de colgantes |
 | QU0581#1 | KH0596 | 21 | 2 | menos de 4 grupos de colgantes |
 | QU0583#1 | KH0598 | 45 | 2 | menos de 4 grupos de colgantes |
+| QU0009#1 | KH0010 | 28 | 5 | ninguna ventana con completitud ≥ 50% |
+| QU0042#1 | KH0043 | 16 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0060#1 | KH0061 | 313 | 17 | ninguna ventana con completitud ≥ 50% |
+| QU0081#1 | KH0084 | 252 | 25 | ninguna ventana con completitud ≥ 50% |
+| QU0083#1 | KH0086 | 25 | 5 | ninguna ventana con completitud ≥ 50% |
+| QU0091#1 | KH0094 | 8 | 5 | ninguna ventana con completitud ≥ 50% |
+| QU0095#1 | KH0098 | 42 | 5 | ninguna ventana con completitud ≥ 50% |
+| QU0123#1 | KH0126 | 42 | 11 | ninguna ventana con completitud ≥ 50% |
+| QU0125#1 | KH0128 | 339 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0214#1 | KH0220 | 30 | 14 | ninguna ventana con completitud ≥ 50% |
+| QU0248#1 | KH0255 | 13 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0264#1 | KH0272 | 33 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0268#1 | KH0276 | 76 | 7 | ninguna ventana con completitud ≥ 50% |
+| QU0282#1 | KH0295 | 48 | 12 | ninguna ventana con completitud ≥ 50% |
+| QU0294#1 | KH0307 | 26 | 7 | ninguna ventana con completitud ≥ 50% |
+| QU0295#1 | KH0308 | 26 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0301#1 | KH0314 | 12 | 6 | ninguna ventana con completitud ≥ 50% |
+| QU0305#1 | KH0318 | 6 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0306#1 | KH0319 | 44 | 6 | ninguna ventana con completitud ≥ 50% |
+| QU0335#1 | KH0351 | 29 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0348#1 | KH0364 | 43 | 5 | ninguna ventana con completitud ≥ 50% |
+| QU0363#1 | KH0379 | 102 | 7 | ninguna ventana con completitud ≥ 50% |
+| QU0382#1 | KH0398 | 24 | 15 | ninguna ventana con completitud ≥ 50% |
+| QU0408#1 | KH0423 | 4 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0433#1 | KH0448 | 70 | 7 | ninguna ventana con completitud ≥ 50% |
+| QU0460#1 | KH0475 | 50 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0496#1 | KH0511 | 114 | 32 | ninguna ventana con completitud ≥ 50% |
+| QU0536#1 | KH0551 | 22 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0542#1 | KH0557 | 55 | 12 | ninguna ventana con completitud ≥ 50% |
+| QU0543#1 | KH0558 | 17 | 4 | ninguna ventana con completitud ≥ 50% |
+| QU0556#1 | KH0571 | 53 | 8 | ninguna ventana con completitud ≥ 50% |
+| QU0574#1 | KH0589 | 33 | 12 | ninguna ventana con completitud ≥ 50% |
+| QU0577#1 | KH0592 | 60 | 6 | ninguna ventana con completitud ≥ 50% |
+| QU0579#1 | KH0594 | 18 | 5 | ninguna ventana con completitud ≥ 50% |
+| QU0580#1 | KH0595 | 89 | 23 | ninguna ventana con completitud ≥ 50% |
+| QU0582#1 | KH0597 | 160 | 11 | ninguna ventana con completitud ≥ 50% |
+| QU0584#1 | KH0599 | 120 | 24 | ninguna ventana con completitud ≥ 50% |

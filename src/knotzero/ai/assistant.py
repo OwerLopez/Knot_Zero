@@ -20,7 +20,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from knotzero.ai.guard import check
+from knotzero.ai.guard import check, check_roles
 from knotzero.ai.knowledge import Chunk, build_chunks
 from knotzero.config import PATHS
 
@@ -62,7 +62,9 @@ class Answer:
 class Assistant:
     def __init__(self) -> None:
         load_env()
-        self.model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        self.model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+        self.fallback_models = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash",
+                                "gemini-3.5-flash-lite", "gemini-2.5-flash"]
         self.embed_model = os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001")
         key = os.environ.get("GEMINI_API_KEY")
         self.client = None
@@ -128,14 +130,38 @@ class Assistant:
                 picked.insert(0, fact)
         return picked
 
+    def _facts(self, ficha_id: str | None) -> dict[str, float | None]:
+        """Sumas por rol según el motor (para la guardia de roles)."""
+        if not ficha_id:
+            return {}
+        import json as _json
+
+        res = PATHS.artifacts / "results.json"
+        if not res.exists():
+            return {}
+        for c in _json.loads(res.read_text(encoding="utf-8"))["candidates"]:
+            if c["ficha_id"] == ficha_id:
+                return dict(c["hit"]["known_sums"])
+        return {}
+
     # ------------------------------------------------------------------ LLM
     def _gen(self, prompt: str, json_mode: bool = False, temperature: float = 0.2) -> str:
-        from google.genai import types
+        from google.genai import errors, types
 
         cfg = types.GenerateContentConfig(
             system_instruction=SYSTEM, temperature=temperature,
             response_mime_type="application/json" if json_mode else "text/plain")
-        return self.client.models.generate_content(model=self.model, contents=prompt, config=cfg).text or ""
+        for model in [self.model] + [m for m in self.fallback_models if m != self.model]:
+            try:
+                out = self.client.models.generate_content(model=model, contents=prompt, config=cfg).text or ""
+                self.model = model  # recuerda el primero que funcione
+                return out
+            except (errors.ClientError, errors.ServerError) as e:
+                # 404: modelo retirado · 429: cuota · 5xx: saturado -> siguiente modelo
+                if getattr(e, "code", None) not in (404, 429, 500, 503):
+                    raise
+                log.warning("modelo %s no disponible (%s); probando el siguiente", model, getattr(e, "code", "?"))
+        raise RuntimeError("ningún modelo Gemini disponible para esta clave")
 
     def _grade(self, question: str, chunks: list[Chunk]) -> list[str]:
         listing = "\n".join(f"[{i}] {c.text[:600]}" for i, c in enumerate(chunks))
@@ -181,6 +207,16 @@ class Assistant:
             rep = check(answer, evidence + " " + question)
             for bad in rep.unverified:
                 answer = answer.replace(bad, "[cifra no verificada]")
+        facts = self._facts(ficha_id)
+        wrong_roles = check_roles(answer, facts) if facts else []
+        if wrong_roles:
+            trace.append(f"guardia de roles: cifras asignadas al bloque equivocado {wrong_roles}; regenerando")
+            answer = self._gen(prompt + "\n\nAsignaste cifras al bloque equivocado: "
+                               f"{', '.join(wrong_roles)}. Usa exactamente los valores del motor.")
+            wrong_roles = check_roles(answer, facts)
+            for w in wrong_roles:
+                answer += f"\n[Advertencia de la guardia: {w}]"
+        rep.unverified += wrong_roles
         trace.append(f"guardia: {rep.checked} cifras revisadas, {len(rep.unverified)} sin verificar")
         cites = [{"n": i + 1, "source": c.source, "locator": c.locator, "url": c.url} for i, c in enumerate(keep)]
         return Answer(question, answer.strip(), cites, rep.to_dict(), trace, self.model)

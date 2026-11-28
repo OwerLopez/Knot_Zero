@@ -91,7 +91,7 @@ def build_chunks() -> list[Chunk]:
     res = PATHS.artifacts / "results.json"
     if res.exists():
         r = json.loads(res.read_text(encoding="utf-8"))
-        for c in r["candidates"][:40]:
+        for c in r["candidates"]:
             chunks.append(Chunk(f"motor:{c['ficha_id']}", "Motor QuipuBLAST (resultados)", c["ficha_id"],
                                 candidate_fact_sheet(c)))
         m = r["motif"]["reference"]

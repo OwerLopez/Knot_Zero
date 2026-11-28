@@ -93,8 +93,13 @@ def permutation_test(ficha: str, n_perm: int = 499, model: str = "cords") -> dic
     f = _resolve(ficha)
     _, engine = _state()
     n_perm = max(99, min(n_perm, 4999))
+    from knotzero.core.null import NotEvaluable
+
     fn = group_permutation_null if model == "groups" else cord_permutation_null
-    return fn(engine, f, n_perm=n_perm).summary()
+    try:
+        return fn(engine, f, n_perm=n_perm).summary()
+    except NotEvaluable as e:
+        return {"status": "no_evaluable", "detail": str(e)}
 
 
 if __name__ == "__main__":

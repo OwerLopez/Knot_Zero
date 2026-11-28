@@ -20,7 +20,8 @@ from knotzero.core.color import structure_similarity
 from knotzero.core.fichas import ColorCodec, Ficha, load_fichas
 from knotzero.core.motif import derive_motif
 from knotzero.core.null import cord_permutation_null, group_permutation_null
-from knotzero.core.stats import benjamini_hochberg, e_values
+from knotzero.core.specificity import sample_decoys, specificity
+from knotzero.core.stats import benjamini_hochberg
 from knotzero.core.synthetic import power_analysis
 from knotzero.data.lakehouse import connect
 
@@ -30,27 +31,30 @@ REFERENCE_ID = "QU1001#1"
 
 @dataclass(frozen=True)
 class RunConfig:
-    n_perm: int = 999
-    n_perm_refine: int = 19_999
-    n_perm_refine_groups: int = 4_999
-    refine_top: int = 30
-    n_perm_power: int = 199
+    # Presupuesto FIJO e igual para todas las fichas (sin refinamiento dependiente del resultado):
+    n_perm: int = 4_999            # mezcla de cuerdas (p mínimo = 0.0002)
+    n_perm_groups: int = 999       # mezcla de grupos
+    n_perm_power: int = 199        # potencia con gemelos sintéticos
+    n_perm_calibration: int = 999  # calibración en fichas barajadas
+    n_decoys: int = 300            # motivos señuelo para la especificidad
     stability_runs: int = 200
     strong_score: float = 0.75
     compatible_score: float = 0.60
     q_threshold: float = 0.10
+    specificity_threshold: float = 0.90
     seed: int = 20261128
     params: ScoringParams = ScoringParams()
 
 
-def classify(score: float, q_cords: float, p_groups: float, completeness: float,
-             cfg: RunConfig) -> str:
-    if np.isnan(score):
-        return "no_evaluable"
-    if completeness < cfg.params.min_completeness:
-        return "no_evaluable"
+def classify(score: float, q_cords: float, spec: float | None, cfg: RunConfig) -> str:
+    """Estado de una ficha EVALUABLE (las no evaluables se listan aparte, sin p-valor).
+
+    compatible_fuerte: parecida (puntaje), no explicable por azar (q del nulo de cuerdas) y
+                       ESPECÍFICA de Huánuco (supera a ≥ 90 % de los motivos señuelo).
+    """
     significant = q_cords <= cfg.q_threshold
-    if score >= cfg.strong_score and significant and p_groups <= 0.05:
+    specific = spec is not None and spec >= cfg.specificity_threshold
+    if score >= cfg.strong_score and significant and specific:
         return "compatible_fuerte"
     if score >= cfg.compatible_score and significant:
         return "compatible"
@@ -94,6 +98,8 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
             knot_status = dict(con.execute("SELECT cord_id, status FROM gold.knot_check").fetchall())
         except Exception:  # sin edición Large: no hay verificación por nudos
             knot_status = {}
+        inventory_entries = int(con.execute(
+            "SELECT COUNT(*) FROM silver.quipu WHERE source = 'corpus'").fetchone()[0])
         ref_groups = [list(map(int, r)) for r in con.execute(
             "SELECT first_order, last_order FROM bronze.huanuco_model_group ORDER BY model_group"
         ).fetchall()]
@@ -102,39 +108,32 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
     engine = QuipuBlast(motif, cfg.params)
 
     corpus = [f for f in fichas.values() if f.source == "corpus"]
-    evaluable = [f for f in corpus if f.k >= 4]
-    log.info("fichas: %d corpus, %d evaluables (>=4 grupos)", len(corpus), len(evaluable))
-
-    rows = []
-    for f in evaluable:
-        hit = engine.explain(f, top=1)[0]
-        nc = cord_permutation_null(engine, f, cfg.n_perm, cfg.seed)
-        ng = group_permutation_null(engine, f, cfg.n_perm, cfg.seed)
-        rows.append({"ficha": f, "hit": hit, "null_cords": nc, "null_groups": ng})
-
-    # Permutaciones adaptativas: con 999 mezclas el p mínimo es 0.001 (E ≥ 0.4 en 408 fichas).
-    # Para las fichas en el piso de resolución o en la cabeza del ranking se refina con más
-    # mezclas, como en los tests de permutación secuenciales.
-    by_score = sorted(rows, key=lambda r: -r["hit"]["score"])[: cfg.refine_top]
-    refine = {id(r) for r in by_score} | {
-        id(r) for r in rows if r["null_cords"].p_value <= 5 / (cfg.n_perm + 1)}
-    for r in rows:
-        if id(r) not in refine:
+    scanned = [f for f in corpus if f.k >= 4]
+    rows, ineligible = [], []
+    for f in scanned:
+        hits = engine.explain(f, top=1)
+        if not hits:  # ninguna ventana alcanza la completitud mínima
+            ineligible.append(f)
             continue
-        r["null_cords"] = cord_permutation_null(engine, r["ficha"], cfg.n_perm_refine, cfg.seed)
-        if r["null_groups"].p_value <= 5 / (cfg.n_perm + 1):
-            r["null_groups"] = group_permutation_null(engine, r["ficha"], cfg.n_perm_refine_groups,
-                                                      cfg.seed)
-    log.info("refinadas %d fichas con %d mezclas", len(refine), cfg.n_perm_refine)
+        nc = cord_permutation_null(engine, f, cfg.n_perm, cfg.seed)
+        ng = group_permutation_null(engine, f, cfg.n_perm_groups, cfg.seed)
+        rows.append({"ficha": f, "hit": hits[0], "null_cords": nc, "null_groups": ng})
+    evaluable = [r["ficha"] for r in rows]
+    log.info("fichas: %d corpus, %d escaneadas (>=4 grupos), %d evaluables", len(corpus), len(scanned),
+             len(evaluable))
 
     p_c = np.array([r["null_cords"].p_value for r in rows])
     p_g = np.array([r["null_groups"].p_value for r in rows])
     q_c, q_g = benjamini_hochberg(p_c), benjamini_hochberg(p_g)
-    e_c = e_values(p_c)
+    e_c = corpus_e_values(rows)
 
     stab = stability(engine, evaluable, cfg.stability_runs, cfg.seed)
     ref_hit = engine.explain(ref, top=1)[0]
     corpus_null = corpus_match_counts(rows, cfg.n_perm)
+
+    decoys = sample_decoys(evaluable, cfg.n_decoys, cfg.seed)
+    spec = {r["ficha"].ficha_id: specificity(r["ficha"], r["hit"]["score"], decoys, cfg.params)
+            for r in rows if r["hit"]["score"] >= cfg.compatible_score}
 
     candidates = []
     for r, pc, pg, qc, qg, ec in zip(rows, p_c, p_g, q_c, q_g, e_c, strict=True):
@@ -156,7 +155,8 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
                 "p_cords": float(pc), "q_cords": float(qc), "e_value": float(ec),
                 "p_groups": float(pg), "q_groups": float(qg),
                 "stability_top5": stab.get(f.ficha_id, 0.0),
-                "status": classify(hit["score"], qc, pg, hit["completeness"], cfg),
+                "specificity": spec.get(f.ficha_id),
+                "status": classify(hit["score"], qc, (spec.get(f.ficha_id) or {}).get("specificity"), cfg),
                 "color_structure": structure_similarity(f, hit, ref, ref_hit),
                 "order_quality": {"repeats": int(f.meta.get("order_repeats") or 0),
                                   "gaps": int(f.meta.get("order_gaps") or 0)},
@@ -166,7 +166,7 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
             }
         )
     order = {"compatible_fuerte": 0, "compatible": 1, "parecido_no_significativo": 2,
-             "no_compatible": 3, "no_evaluable": 4}
+             "no_compatible": 3}
     candidates.sort(key=lambda c: (order[c["status"]], -c["score"], c["p_cords"]))
     for i, c in enumerate(candidates, 1):
         c["rank"] = i
@@ -175,12 +175,17 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
         {"ficha_id": f.ficha_id, "quipu_id": f.quipu_id, "okr_id": f.okr_id,
          "n_pendants": f.n, "n_groups": f.k, "reason": "menos de 4 grupos de colgantes"}
         for f in corpus if f.k < 4
+    ] + [
+        {"ficha_id": f.ficha_id, "quipu_id": f.quipu_id, "okr_id": f.okr_id, "n_pendants": f.n,
+         "n_groups": f.k, "reason": f"ninguna ventana con completitud ≥ {cfg.params.min_completeness:.0%}"}
+        for f in ineligible
     ]
 
     ref_nc = cord_permutation_null(engine, ref, cfg.n_perm, cfg.seed)
-    ref_ng = group_permutation_null(engine, ref, cfg.n_perm, cfg.seed)
+    ref_ng = group_permutation_null(engine, ref, cfg.n_perm_groups, cfg.seed)
     hosts = [f for f in evaluable if f.n <= 400]
-    power = power_analysis(engine, ref, hosts, n_perm=cfg.n_perm_power, seed=cfg.seed)
+    power = power_analysis(engine, ref, hosts, n_perm=cfg.n_perm_power, seed=cfg.seed,
+                           n_perm_calibration=cfg.n_perm_calibration)
 
     nulls = {
         r["ficha"].ficha_id: {"cords": r["null_cords"].summary(),
@@ -191,6 +196,7 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
     status_counts: dict[str, int] = {}
     for c in candidates:
         status_counts[c["status"]] = status_counts.get(c["status"], 0) + 1
+    status_counts["no_evaluable"] = len(not_eval)
 
     results = {
         "meta": {
@@ -203,7 +209,10 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
         },
         "motif": motif.to_dict(),
         "corpus": {
+            "inventory_entries": inventory_entries,
             "fichas_total": len(corpus),
+            "quipus_total": len({f.quipu_id for f in corpus}),
+            "fichas_escaneadas": len(scanned),
             "fichas_evaluables": len(evaluable),
             "fichas_no_evaluables": len(not_eval),
             "pendants_total": int(sum(f.n for f in corpus)),
@@ -211,6 +220,9 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
             "status_counts": status_counts,
             "significant_cords_q10": int((q_c <= 0.10).sum()),
             "expected_by_chance_p05": round(0.05 * len(rows), 1),
+            "n_perm_cords": cfg.n_perm,
+            "n_perm_groups": cfg.n_perm_groups,
+            "significant_groups_q10": int((q_g <= 0.10).sum()),
             "observed_p05": int((p_c <= 0.05).sum()),
             "order_repeats_fichas": int(sum(1 for f in corpus if (f.meta.get("order_repeats") or 0) > 0)),
             "order_gaps_fichas": int(sum(1 for f in corpus if (f.meta.get("order_gaps") or 0) > 0)),
@@ -245,6 +257,23 @@ def _knot_verification(f: Ficha, hit: dict, knot_status: dict[str, str]) -> dict
         if st:
             counts[st] += 1
     return counts | {"cords": len(pos)}
+
+
+def corpus_e_values(rows: list[dict]) -> np.ndarray:
+    """E-value por ficha: coincidencias esperadas en TODO el corpus con un puntaje ≥ al observado.
+
+    E(s) = Σ_j P_j(T_j ≥ s), estimando cada P_j con el nulo de la propia ficha j: las fichas
+    tienen distribuciones nulas distintas, así que no basta con multiplicar un p por m.
+    """
+    M = np.stack([np.nan_to_num(r["null_cords"].null_scores, nan=-np.inf) for r in rows])  # (m, N)
+    srt = np.sort(M, axis=1)
+    n = M.shape[1]
+    out = np.empty(len(rows))
+    for i, r in enumerate(rows):
+        s = r["hit"]["score"] - 1e-12
+        exceed = n - np.array([np.searchsorted(row, s, side="left") for row in srt])
+        out[i] = max(float((exceed / n).sum()), 1.0 / n)  # cota inferior: resolución del muestreo
+    return out
 
 
 def corpus_match_counts(rows: list[dict], n_perm: int, thresholds=(0.60, 0.75)) -> dict:

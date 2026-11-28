@@ -53,14 +53,25 @@ class NullResult:
 
 
 def _p_value(observed: float, null: np.ndarray) -> float:
-    b = int(np.sum(null >= observed - 1e-12))
+    b = int(np.sum(np.nan_to_num(null, nan=-np.inf) >= observed - 1e-12))
     return (1 + b) / (null.shape[0] + 1)
+
+
+class NotEvaluable(ValueError):
+    """La ficha no tiene ninguna ventana elegible: no corresponde calcular un p-valor."""
+
+
+def _observed(engine: QuipuBlast, f: Ficha) -> float:
+    observed = float(engine.score_batch(f).best[0])
+    if not np.isfinite(observed):
+        raise NotEvaluable(f"{f.ficha_id}: sin ventana elegible (≥4 grupos y completitud mínima)")
+    return observed
 
 
 def cord_permutation_null(
     engine: QuipuBlast, f: Ficha, n_perm: int = 999, seed: int = 20261128
 ) -> NullResult:
-    observed = float(engine.score_batch(f).best[0])
+    observed = _observed(engine, f)
     rng = np.random.default_rng(seed_for(f.ficha_id, seed))
     W = max(f.k - 3, 1)
     batch = max(1, min(n_perm, _MAX_ELEMS // (W * engine.p.c_horizon)))
@@ -78,7 +89,7 @@ def cord_permutation_null(
 def group_permutation_null(
     engine: QuipuBlast, f: Ficha, n_perm: int = 999, seed: int = 20261128
 ) -> NullResult:
-    observed = float(engine.score_batch(f).best[0])
+    observed = _observed(engine, f)
     rng = np.random.default_rng(seed_for(f.ficha_id, seed + 1))
     null = np.empty(n_perm)
     for i in range(n_perm):

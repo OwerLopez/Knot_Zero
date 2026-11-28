@@ -71,3 +71,25 @@ def check(answer: str, evidence: str, trivial: int = 10) -> GuardReport:
         else:
             rep.unverified.append(raw)
     return rep
+
+
+_ROLE = re.compile(r"(?<![A-Za-z0-9])([AB][12₁₂]|C[12₁₂])(?![0-9])\s*(?:=|:|es|suma|vale)?\s*\(?\s*(\d[\d\s.,]*)")
+_SUB = str.maketrans("₁₂", "12")
+
+
+def check_roles(answer: str, facts: dict[str, float | None]) -> list[str]:
+    """Cifras atribuidas a un rol (A1, B1, A2, B2, C1, C2) que no coinciden con el motor.
+
+    La guardia general sólo verifica que una cifra exista en la evidencia; esta verifica que
+    esté asignada al rol correcto (p. ej. detecta '800' y '700' intercambiados entre bloques).
+    """
+    wrong = []
+    for m in _ROLE.finditer(answer):
+        role = m.group(1).translate(_SUB)
+        v = _norm(m.group(2).strip().rstrip(".,"))
+        expected = facts.get(role)
+        if v is None or expected is None:
+            continue
+        if abs(v - expected) > 1e-6 * max(1.0, abs(expected)):
+            wrong.append(f"{role}={m.group(2).strip()} (motor: {expected:g})")
+    return wrong

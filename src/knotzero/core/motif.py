@@ -55,6 +55,25 @@ def _iv(a: float, b: float, include: float | None = None) -> Interval:
     return Interval(round(lo, 6), round(hi, 6))
 
 
+def motif_from_values(a1: float, b1: float, a2: float, b2: float, c1: float, c2: float,
+                      color_echo: bool, b1_has_subsidiaries: bool) -> Motif:
+    """Construye una firma desde seis sumas (sirve para Huánuco y para motivos señuelo)."""
+    x, y = a1 + b1, a2 + b2
+    t1, t2 = x + c1, y + c2
+    return Motif(
+        head_share=_iv(a1 / x, a2 / y),
+        head_equality=_iv(a2 / a1, a2 / a1),
+        balance_with_c=_iv(min(t1, t2) / max(t1, t2), 1.0),
+        balance_without_c=_iv(min(x, y) / max(x, y), 1.0),
+        c_ratio=_iv(c1 / x, c2 / y),
+        c_equality=_iv(c2 / c1, c2 / c1),
+        color_echo=bool(color_echo),
+        b1_has_subsidiaries=bool(b1_has_subsidiaries),
+        reference={"A1": a1, "B1": b1, "A2": a2, "B2": b2, "C1": c1, "C2": c2,
+                   "block_state": t1, "block_local": t2},
+    )
+
+
 def derive_motif(ref: Ficha) -> Motif:
     g = {}
     for name, gi in zip(("A1", "B1", "A2", "B2"), REF_BLOCK_GROUPS, strict=True):

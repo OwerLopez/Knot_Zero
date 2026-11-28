@@ -85,11 +85,14 @@ def scan(fid: str, top: int = Query(3, ge=1, le=10)) -> dict:
 
 @app.post("/api/fichas/{fid}/permutation")
 def permutation(fid: str, req: PermutationRequest) -> dict:
-    from knotzero.core.null import cord_permutation_null, group_permutation_null
+    from knotzero.core.null import NotEvaluable, cord_permutation_null, group_permutation_null
 
     f, engine = _ficha(fid)
     fn = group_permutation_null if req.model == "groups" else cord_permutation_null
-    return fn(engine, f, n_perm=req.n_perm).summary()
+    try:
+        return fn(engine, f, n_perm=req.n_perm).summary()
+    except NotEvaluable as e:
+        raise HTTPException(422, {"status": "no_evaluable", "detail": str(e)}) from e
 
 
 @app.post("/api/ask")

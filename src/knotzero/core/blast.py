@@ -147,6 +147,10 @@ class QuipuBlast:
         total_c = (t["X"] + t["Y"])[:, :, None] + np.nan_to_num(t["c1"]) + np.nan_to_num(t["c2"])
         res_c = 1.0 - np.exp(-total_c / p.resolution_scale)
         rank_c = np.where(t["valid"][None], score_c * compl_c * res_c, -np.inf)
+        # Sólo compiten las ventanas ELEGIBLES (completitud mínima): una ventana muy incompleta
+        # nunca desplaza a otra evaluable de la misma ficha.
+        rank0 = np.where(compl0 >= p.min_completeness, rank0, -np.inf)
+        rank_c = np.where(compl_c >= p.min_completeness, rank_c, -np.inf)
         t["res0"], t["res_c"] = res0, res_c
         return score0, compl0, rank0, score_c, compl_c, rank_c
 
@@ -166,10 +170,12 @@ class QuipuBlast:
         per_window = np.where(use_c, best_pair_val, rank0)                       # (B, W)
         w = per_window.argmax(axis=1)
         rows = np.arange(B)
+        best = per_window[rows, w]
+        none = ~np.isfinite(best)  # ninguna ventana elegible en esa fila
         return BatchScores(
-            best=per_window[rows, w],
-            window=w,
-            pair=np.where(use_c[rows, w], best_pair_idx[rows, w], -1),
+            best=np.where(none, np.nan, best),
+            window=np.where(none, -1, w),
+            pair=np.where(none | ~use_c[rows, w], -1, best_pair_idx[rows, w]),
         )
 
     # ------------------------------------------------------------------ explicación (B=1)
@@ -188,6 +194,8 @@ class QuipuBlast:
         per_window = np.where(use_c, rank_c[0, wi, bp], rank0[0])
         hits = []
         for w in np.argsort(-per_window)[:top]:
+            if not np.isfinite(per_window[w]):
+                break  # el resto de ventanas no es elegible
             h = int(bp[w]) if use_c[w] else -1
             gs = [int(g) for g in range(w, w + 4)]
             cords = [

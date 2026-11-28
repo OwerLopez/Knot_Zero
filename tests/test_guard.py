@@ -17,3 +17,12 @@ def test_invented_numbers_are_flagged():
 
 def test_small_ordinals_are_allowed():
     assert check("Los dos bloques y el paso 3", "nada numérico").ok
+
+
+def test_swapped_block_values_are_caught():
+    from knotzero.ai.guard import check_roles
+
+    facts = {"A1": 800, "B1": 700, "A2": 800, "B2": 580, "C1": 500, "C2": 500}
+    assert check_roles("A1 = 800 y B1 = 700", facts) == []
+    wrong = check_roles("A₁ = 700 y B₁ = 800", facts)
+    assert len(wrong) == 2
