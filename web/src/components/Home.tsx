@@ -104,7 +104,11 @@ export default function Home({
           <ul className="facts">
             <li><b>{Math.round(best.recall * 100)} %</b> de Huánucos escondidos recuperados con {Math.round(best.noise * 100)} % de ruido</li>
             <li><b>{Math.round(pa.false_positive_rate * 100)} %</b> de falsos positivos en quipus barajados</li>
-            <li><b>{c.observed_p05}</b> señales vs <b>{c.expected_by_chance_p05}</b> esperadas por azar</li>
+            {results.corpus_null?.['0.60'] ? (
+              <li><b>{results.corpus_null['0.60'].real}</b> quipus cumplen la regla en el corpus real vs <b>{results.corpus_null['0.60'].null_mean}</b> en promedio (máx. {results.corpus_null['0.60'].null_max}) al barajarlo</li>
+            ) : (
+              <li><b>{c.observed_p05}</b> señales vs <b>{c.expected_by_chance_p05}</b> esperadas por azar</li>
+            )}
           </ul>
         </article>
       </section>

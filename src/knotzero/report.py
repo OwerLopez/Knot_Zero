@@ -32,15 +32,26 @@ def _sums(h: dict) -> str:
 
 
 def top_table(res: dict, n: int = 5) -> str:
-    rows = ["| # | Quipu | KH | Procedencia | Bloques (A+B)+C | Puntaje | E-value | p grupos | Estab. top-5 |",
-            "|---|---|---|---|---|---|---|---|---|"]
+    rows = ["| # | Quipu | KH | Procedencia | Bloques (A+B)+C | Puntaje | E-value | p grupos | Estab. top-5 | Patrón de color |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
     for c in res["candidates"][:n]:
         rows.append(
             f"| {c['rank']} | {c['quipu_id']} | {c['okr_id'] or '—'} | {c['provenance'] or '—'} | "
             f"{_sums(c['hit'])} | {c['score']:.3f} | {c['e_value']:.2f} | {_p(c['p_groups'])} | "
-            f"{c['stability_top5']:.0%} |"
+            f"{c['stability_top5']:.0%} | {(c.get('color_structure') or {}).get('pattern_similarity', 0):.0%} |"
         )
     return "\n".join(rows)
+
+
+def _corpus_null_lines(res: dict) -> str:
+    cn = res.get("corpus_null") or {}
+    lines = []
+    for v in cn.values():
+        lines.append(
+            f"* **Misma regla, corpus real vs barajado (puntaje ≥ {v['threshold']:.2f}):** {v['real']} fichas en el corpus real; "
+            f"en {v['n_perm']} corpus barajados, media {v['null_mean']} y máximo {v['null_max']} (p = {_p(v['p_value'])})."
+        )
+    return "\n".join(lines)
 
 
 def results_block(res: dict) -> str:
@@ -57,12 +68,14 @@ def results_block(res: dict) -> str:
 * **Potencia:** un gemelo de Huánuco escondido en fichas reales se recupera en el {best['recall']:.0%} de los casos aun con {best['noise']:.0%} de ruido; tasa de falsos positivos en fichas mezcladas: {pa['false_positive_rate']:.0%} (α = {pa['alpha']}).
 * **No es casualidad:** por azar esperaríamos ~{c['expected_by_chance_p05']} fichas con p ≤ 0.05; observamos **{c['observed_p05']}**; {c['significant_cords_q10']} sobreviven la corrección BH (q ≤ 0.10).
 * Estados: {", ".join(f"{STATUS[k]} {v}" for k, v in c['status_counts'].items())}.
+{_corpus_null_lines(res)}
 
 ### Los cinco quipus que mejor representan el modelo
 
 {top_table(res)}
 
 Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con valores ausentes (cota inferior).
+*Patrón de color* = similitud de la estructura cromática con Huánuco comparada hasta un reetiquetado (diagnóstico, no entra en el puntaje): la coincidencia es sobre todo **numérica y estructural**; la cromática es parcial.
 """
 
 

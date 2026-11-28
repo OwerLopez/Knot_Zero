@@ -53,18 +53,21 @@ real o coincidencia.
 * **Potencia:** un gemelo de Huánuco escondido en fichas reales se recupera en el 90% de los casos aun con 20% de ruido; tasa de falsos positivos en fichas mezcladas: 0% (α = 0.05).
 * **No es casualidad:** por azar esperaríamos ~20.4 fichas con p ≤ 0.05; observamos **71**; 20 sobreviven la corrección BH (q ≤ 0.10).
 * Estados: Compatible fuerte 4, Compatible 7, Parecido, no significativo 35, No compatible 314, No evaluable 48.
+* **Misma regla, corpus real vs barajado (puntaje ≥ 0.60):** 46 fichas en el corpus real; en 999 corpus barajados, media 14.32 y máximo 24 (p = 0.001).
+* **Misma regla, corpus real vs barajado (puntaje ≥ 0.75):** 7 fichas en el corpus real; en 999 corpus barajados, media 1.93 y máximo 6 (p = 0.001).
 
 ### Los cinco quipus que mejor representan el modelo
 
-| # | Quipu | KH | Procedencia | Bloques (A+B)+C | Puntaje | E-value | p grupos | Estab. top-5 |
-|---|---|---|---|---|---|---|---|---|
-| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.22 | 0.021 | 94% |
-| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.47 | 0.003 | 96% |
-| 3 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% |
-| 4 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 0.16 | 0.008 | 32% |
-| 5 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 0.04 | 0.007 | 20% |
+| # | Quipu | KH | Procedencia | Bloques (A+B)+C | Puntaje | E-value | p grupos | Estab. top-5 | Patrón de color |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | QU0477 | KH0492 | Incahuasi | (944 + 681) + 518 · (788 + 658) + 508 | 0.859 | 0.22 | 0.021 | 94% | 52% |
+| 2 | QU0226 | KH0232 | — | (46 + 40) + 29 · (43 + 32) + 31 | 0.841 | 0.47 | 0.003 | 96% | 37% |
+| 3 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% | 44% |
+| 4 | QU0487 | KH0502 | Incahuasi | (≥2910 + ≥1847) + ≥1737 · (≥2875 + ≥2953) + ≥1690 | 0.750 | 0.16 | 0.008 | 32% | 41% |
+| 5 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 0.04 | 0.007 | 20% | 26% |
 
 Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con valores ausentes (cota inferior).
+*Patrón de color* = similitud de la estructura cromática con Huánuco comparada hasta un reetiquetado (diagnóstico, no entra en el puntaje): la coincidencia es sobre todo **numérica y estructural**; la cromática es parcial.
 <!-- RESULTS:END -->
 
 ## Cómo responde las tres preguntas
@@ -80,7 +83,10 @@ Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con 
 <table>
 <tr>
 <td width="50%"><img src="docs/img/gemelo-3d.png" alt="Gemelo 3D"/><br/><b>Gemelo 3D realista.</b> Fibra torcida, nudos en el sistema decimal posicional, colores Ascher oficiales (ISCC-NBS) y los bloques A₁ B₁ A₂ B₂ + C señalados sobre el quipu.</td>
-<td width="50%"><img src="docs/img/validacion.png" alt="Validación"/><br/><b>Validación.</b> Orden real frente a miles de mezclas, control positivo con QU1001 y matriz de potencia (ruido × faltantes).</td>
+<td width="50%"><img src="docs/img/diagrama.png" alt="Diagrama de ficha"/><br/><b>Diagrama de ficha.</b> La misma gramática que la ficha oficial: orden registrado, valores, códigos Ascher, subsidiarias, espaciado <code>group_spacing_cm</code>, valores ausentes y llaves de bloques.</td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/img/validacion.png" alt="Validación"/><br/><b>Validación.</b> La misma regla aplicada al corpus real y a 999 corpus barajados (46 vs. media 14), control positivo con QU1001 y matriz de potencia.</td>
 </tr>
 <tr>
 <td><img src="docs/img/ranking.png" alt="Ranking"/><br/><b>Ranking explicable.</b> Estado, puntaje, completitud, p, q, E-value, nulo de grupos y estabilidad.</td>
