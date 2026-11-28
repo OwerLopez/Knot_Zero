@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import QuipuScene from './components/QuipuScene'
-import Galaxy from './components/Galaxy'
-import AskPanel from './components/AskPanel'
-import Vision from './components/Vision'
+const Galaxy = lazy(() => import('./components/Galaxy'))
+import ChatDock, { KhipuMark } from './components/ChatDock'
+const Vision = lazy(() => import('./components/Vision'))
 import Home from './components/Home'
 import QuipuDiagram from './components/QuipuDiagram'
 import { CorpusNullChart } from './components/Charts'
@@ -25,14 +25,25 @@ const Tawantinsuyu = lazy(() => import('./components/Tawantinsuyu'))
 const CorpusWall = lazy(() => import('./components/CorpusWall'))
 const Story = lazy(() => import('./components/Story'))
 const PrintableEvidence = lazy(() => import('./components/PrintableEvidence'))
+const Sources = lazy(() => import('./components/Sources'))
 
 const REF = REFERENCE_ID
 const views = {
-  inicio: 'Inicio', explorar: 'Explorar fichas', ranking: 'Ranking', validacion: 'Validación',
-  historia: 'Historia', mapa: 'Mapa', muro: 'Muro del corpus', hipotesis: 'Hipótesis',
-  galaxia: 'Galaxia IA', vision: 'Visión', metodo: 'Método',
+  inicio: 'Inicio', explorar: 'Explorar fichas', ranking: 'Los mejores candidatos', validacion: '¿Es casualidad?',
+  historia: 'Recorrido 1549', mapa: 'Mapa', muro: 'Muro del corpus', hipotesis: 'Diseña tu hipótesis',
+  galaxia: 'Galaxia IA', vision: 'Visión', metodo: 'Método', fuentes: 'Fuentes y cotejo',
 } as const
 type View = keyof typeof views | 'evidencia'
+type ViewId = keyof typeof views
+/** La navegación es un quipu: cada grupo es una cuerda colgante y sus vistas, subsidiarias. */
+const NAV: { label: string; views: ViewId[]; color: string }[] = [
+  { label: 'Inicio', views: ['inicio'], color: '#cbb58f' },
+  { label: 'Explorar', views: ['explorar'], color: '#d9a441' },
+  { label: 'Resultados', views: ['ranking', 'validacion', 'hipotesis'], color: '#5d9fd6' },
+  { label: 'Historia', views: ['historia', 'mapa', 'muro', 'fuentes'], color: '#c98a5a' },
+  { label: 'IA', views: ['galaxia', 'vision'], color: '#4fb39a' },
+  { label: 'Método', views: ['metodo'], color: '#a99674' },
+]
 
 function readRoute(): { view: View; id: string } {
   const [path, rawId] = window.location.hash.slice(1).split('/')
@@ -71,6 +82,8 @@ export default function App() {
     setRoute({ view, id })
   }
   const [error, setError] = useState<string | null>(null)
+  const [menu, setMenu] = useState(false)
+  useEffect(() => { window.scrollTo({ top: 0 }) }, [view])
 
   useEffect(() => {
     Promise.all([loadResults(), loadNulls(), loadColors()])
@@ -82,28 +95,38 @@ export default function App() {
       .catch((e: Error) => setError(e.message))
   }, [])
 
-  if (error) return <div className="center">Error: {error}</div>
-  if (!results) return <div className="center">Cargando resultados…</div>
+  if (error) return <div className="center" role="alert">No se pudieron cargar los resultados publicados: {error}. Recarga la página o ejecuta «knotzero all».</div>
+  if (!results) return <div className="center loading-knots" role="status"><KhipuMark size={54} /><span>Leyendo las cuerdas…</span></div>
 
   const select = (id: string) => navigate('explorar', id)
+  const activeGroup = NAV.find((g) => g.views.includes(view as ViewId) || (view === 'evidencia' && g.views.includes('explorar')))
   const selectedCandidate = results.candidates.find((c) => c.ficha_id === selected)
 
   return (
     <div className="app">
-      <header>
-        <div className="brand">
-          <span className="logo">◉</span>
-          <div>
-            <h1>KnotZero</h1>
-            <p>QuipuBLAST · buscando la firma de Huánuco en {results.corpus.fichas_total} fichas</p>
-          </div>
-        </div>
-        <nav>
-          {Object.entries(views).map(([id, label]) => (
-            <button key={id} aria-current={view === id ? 'page' : undefined} className={view === id ? 'active' : ''} onClick={() => navigate(id as View)}>
-              {label}
-            </button>
-          ))}
+      <header className="site-head">
+        <button className="site-brand" onClick={() => navigate('inicio')} aria-label="KnotZero, ir al inicio">
+          <KhipuMark size={38} />
+          <span><strong>KnotZero</strong><small>La estructura del quipu de Huánuco (1549) en {results.corpus.fichas_total} fichas</small></span>
+        </button>
+        <button className="nav-toggle" aria-expanded={menu} aria-controls="khipu-nav" onClick={() => setMenu((m) => !m)}>Menú</button>
+        <nav id="khipu-nav" className={`khipu-nav ${menu ? 'open' : ''}`} aria-label="Secciones">
+          {NAV.map((g, i) => {
+            const active = g.views.includes(view as ViewId) || (view === 'evidencia' && g.views.includes('explorar'))
+            return (
+              <div key={g.label} className={`cord-group ${active ? 'active' : ''}`} style={{ '--cord-color': g.color, '--delay': `${i * 0.08}s` } as CSSProperties}>
+                <button className="cord-btn" aria-current={active && g.views.length === 1 ? 'page' : undefined}
+                  onClick={() => { navigate(g.views.includes(view as ViewId) ? view : g.views[0]); setMenu(false) }}><span>{g.label}</span></button>
+              </div>
+            )
+          })}
+          {activeGroup && activeGroup.views.length > 1 && (
+            <div className="sub-cords" aria-label={`Vistas de ${activeGroup.label}`}>
+              {activeGroup.views.map((v) => (
+                <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => { navigate(v); setMenu(false) }}>{views[v]}</button>
+              ))}
+            </div>
+          )}
         </nav>
       </header>
       <main><Suspense fallback={<div className="center" role="status">Abriendo la vista…</div>}>
@@ -120,14 +143,18 @@ export default function App() {
         {view === 'mapa' && <Tawantinsuyu results={results} onSelect={select} />}
         {view === 'muro' && <CorpusWall results={results} colors={colorMap} onSelect={select} />}
         {view === 'historia' && <Story results={results} colors={colorMap} onSelect={select} />}
+        {view === 'fuentes' && <Sources results={results} />}
         {view === 'evidencia' && (selectedCandidate
           ? <PrintableEvidence candidate={selectedCandidate} results={results} nulls={nulls[selected]} onBack={() => select(selected)} />
           : <p role="alert">La ficha carece de un resultado evaluable.</p>)}
       </Suspense></main>
       <footer>
-        Datos: Open Quipu (MIT) basado en Open Khipu Repository 2.1.0 · Modelo etnohistórico: A. Rojas ·
-        Una coincidencia es evidencia de estructura compatible, no una traducción.
+        <span>Datos: Open Quipu (MIT), basado en Open Khipu Repository 2.1.0.</span>
+        <span>Modelo etnohistórico: Alejo Rojas. Contexto: Murra (1983).</span>
+        <span>Una coincidencia es evidencia de estructura compatible, no una traducción.</span>
+        <button className="linkish" onClick={() => navigate('fuentes')}>Ver fuentes y cotejo</button>
       </footer>
+      <ChatDock results={results} fichaId={view === 'explorar' || view === 'evidencia' ? selected : null} onOpenFicha={select} />
     </div>
   )
 }
@@ -222,7 +249,10 @@ function Explorer({
       </section>
       <aside className="panel">
         {hit && <HitPanel hit={hit} cand={cand} nulls={nulls[selected]} isRef={selected === REF} />}
-        <AskPanel fichaId={selected} />
+        <button className="ask-here" onClick={() => window.dispatchEvent(new CustomEvent('knotzero:ask', { detail: '' }))}>
+          <KhipuMark size={24} />
+          <span>Pregúntale al quipu sobre esta ficha<br /><small className="muted">Respuestas con citas y cifras comprobadas</small></span>
+        </button>
       </aside>
       <div className="explorer-research">
         {cand && <Alignment reference={results.controls.positive_reference.hit} candidate={cand.hit} label={cand.quipu_id + ' · ' + (cand.okr_id ?? '')} />}

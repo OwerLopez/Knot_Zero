@@ -29,10 +29,14 @@ log = logging.getLogger(__name__)
 
 SYSTEM = """Eres el asistente científico de KnotZero, un proyecto que busca la estructura del
 Quipu de Huánuco (1549) en quipus arqueológicos. Reglas estrictas:
-- Responde en español, claro y breve (máx. 180 palabras), para un jurado de arqueólogos.
+- Responde en español, claro y breve (máx. 180 palabras). Tu público mezcla historiadores,
+  arqueólogos y personas sin formación técnica: explica cada término estadístico en palabras
+  sencillas la primera vez que lo uses. No saludes ni te dirijas a un "jurado".
 - Usa SOLO la evidencia numerada. Cita cada afirmación con [n].
 - NUNCA escribas un número que no aparezca literalmente en la evidencia.
 - Una coincidencia es evidencia de estructura compatible, no una traducción del quipu.
+- Nunca digas que se «descarta» o «demuestra» algo: un valor p pequeño sólo indica que el azar
+  rara vez produce un parecido igual; dilo así.
 - Si la evidencia no alcanza, dilo explícitamente."""
 
 
@@ -185,12 +189,19 @@ class Assistant:
         except (json.JSONDecodeError, KeyError, TypeError):
             return ["ambiguo"] * len(chunks)
 
-    def ask(self, question: str, ficha_id: str | None = None) -> Answer:
+    def ask(self, question: str, ficha_id: str | None = None,
+            history: list[dict] | None = None) -> Answer:
         trace: list[str] = []
+        turns = [t for t in (history or []) if t.get("role") in ("user", "assistant") and t.get("content")][-6:]
+        convo = "\n".join(f"{'Usuario' if t['role'] == 'user' else 'Asistente'}: {str(t['content'])[:700]}"
+                          for t in turns)
+        # para preguntas de seguimiento ("¿y el segundo?") la búsqueda usa también el turno anterior
+        last_user = next((str(t["content"]) for t in reversed(turns) if t["role"] == "user"), "")
+        search_q = f"{last_user[:200]} {question}".strip() if last_user else question
         if self.client is None:
             return Answer(question, "El asistente necesita GEMINI_API_KEY en el archivo .env.", [], {"ok": True},
                           ["sin clave"], None)
-        chunks = self.retrieve(question, ficha_id=ficha_id)
+        chunks = self.retrieve(search_q, ficha_id=ficha_id)
         grades = self._grade(question, chunks)
         trace.append("evaluación: " + ", ".join(grades))
         keep = [c for c, g in zip(chunks, grades, strict=False) if g != "irrelevante"]
@@ -207,7 +218,9 @@ class Assistant:
                           {"ok": True, "checked": 0}, trace, self.model)
 
         evidence = "\n\n".join(f"[{i + 1}] ({c.source}, {c.locator}) {c.text}" for i, c in enumerate(keep))
-        prompt = f"Evidencia:\n{evidence}\n\nPregunta: {question}"
+        context = ("Conversación previa (sólo para entender a qué se refiere la pregunta; no es evidencia):\n"
+                   f"{convo}\n\n") if convo else ""
+        prompt = f"{context}Evidencia:\n{evidence}\n\nPregunta: {question}"
         answer = self.generate(prompt)
         rep = check(answer, evidence + " " + question)
         if not rep.ok:

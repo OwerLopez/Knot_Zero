@@ -40,6 +40,8 @@ class TrainConfig:
     lr: float = 3e-4
     weight_decay: float = 0.01
     seed: int = 20261128
+    holdout: float = 0.1   # fracción de fichas reservadas: nunca se ven al entrenar
+    eval_passes: int = 5   # máscaras independientes para promediar la evaluación reservada
 
 
 def _windows(f: Ficha, color_ids: np.ndarray, cfg: TrainConfig) -> list[dict]:
@@ -118,12 +120,18 @@ def train(cfg: TrainConfig | None = None) -> dict:
     with connect(read_only=True) as con:
         fichas = load_fichas(con, codec)
     n_colors = len(codec.vocabulary) + 3
-    windows = []
-    for f in fichas.values():
+    # partición por FICHA (no por ventana) para que ninguna cuerda reservada se filtre al entrenamiento
+    rng = np.random.default_rng(cfg.seed)
+    pool = sorted(f for f in fichas if f != "QU1001#1")
+    held = set(rng.choice(pool, size=max(1, int(len(pool) * cfg.holdout)), replace=False).tolist())
+    windows, eval_windows, all_windows = [], [], []
+    for fid, f in fichas.items():
         ids = np.where(f.colors >= 0, f.colors + 3, UNK_COLOR).astype(np.int64)
-        windows += _windows(f, ids, cfg)
-    log.info("Quipu2Vec: %d fichas -> %d ventanas, %d colores, device=%s",
-             len(fichas), len(windows), n_colors, device)
+        w = _windows(f, ids, cfg)
+        all_windows += w
+        (eval_windows if fid in held else windows).extend(w)
+    log.info("Quipu2Vec: %d fichas (%d reservadas) -> %d ventanas de entrenamiento, %d colores, device=%s",
+             len(fichas), len(held), len(windows), n_colors, device)
 
     model = Quipu2Vec(n_colors, cfg).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
@@ -163,9 +171,42 @@ def train(cfg: TrainConfig | None = None) -> dict:
         if epoch % 10 == 0 or epoch == cfg.epochs - 1:
             log.info("época %d %s", epoch, history[-1])
 
-    emb = _embed(model, fichas, windows, cfg, device)
+    train_seconds = time.perf_counter() - t0
+    evaluation = _evaluate(model, windows, eval_windows, cfg, device, len(held))
+    log.info("evaluación reservada %s", evaluation)
+    emb = _embed(model, fichas, all_windows, cfg, device)
     return {"model": model, "embeddings": emb, "history": history, "config": cfg,
-            "train_seconds": time.perf_counter() - t0, "fichas": fichas}
+            "train_seconds": train_seconds, "fichas": fichas, "evaluation": evaluation}
+
+
+@torch.no_grad()
+def _evaluate(model, train_windows, eval_windows, cfg, device, n_held: int) -> dict:
+    """Métricas en fichas reservadas frente a dos líneas base triviales calculadas en entrenamiento:
+    predecir siempre la mediana de log(1+valor) y siempre el color más frecuente."""
+    model.eval()
+    tv = np.concatenate([w["v"][w["k"]] for w in train_windows])
+    tc = np.concatenate([w["c"][w["c"] > UNK_COLOR] for w in train_windows])
+    median_v = float(np.median(tv))
+    majority_c = int(np.bincount(tc).argmax())
+    gen = torch.Generator().manual_seed(cfg.seed + 1)
+    err = base_err = hits = base_hits = nv = nc = 0.0
+    for _ in range(cfg.eval_passes):
+        for b in range(0, len(eval_windows), cfg.batch_size):
+            batch = _collate(eval_windows[b:b + cfg.batch_size], cfg.max_len)
+            masked, sel = _mask(batch, cfg, gen)
+            _, pv, pc = model(**{k: x.to(device) for k, x in masked.items()})
+            pv, pc = pv.cpu(), pc.cpu()
+            vsel = sel & batch["k"]
+            csel = sel & (batch["c"] > UNK_COLOR)
+            err += float((pv[vsel] - batch["v"][vsel]).abs().sum())
+            base_err += float((median_v - batch["v"][vsel]).abs().sum())
+            nv += int(vsel.sum())
+            hits += float((pc[csel].argmax(-1) == batch["c"][csel]).sum())
+            base_hits += float((batch["c"][csel] == majority_c).sum())
+            nc += int(csel.sum())
+    return {"heldout_fichas": n_held, "masked_values": int(nv), "masked_colors": int(nc),
+            "value_mae": err / max(nv, 1), "value_mae_baseline_median": base_err / max(nv, 1),
+            "color_acc": hits / max(nc, 1), "color_acc_baseline_majority": base_hits / max(nc, 1)}
 
 
 @torch.no_grad()
@@ -218,6 +259,7 @@ def run(cfg: TrainConfig | None = None) -> dict:
         mlflow.log_params(asdict(cfg))
         for h in res["history"]:
             mlflow.log_metrics({k: v for k, v in h.items() if k != "epoch"}, step=h["epoch"])
+        mlflow.log_metrics({f"heldout_{k}": float(v) for k, v in res["evaluation"].items()})
         mlflow.log_metric("train_seconds", res["train_seconds"])
 
     results_path = PATHS.artifacts / "results.json"
@@ -226,8 +268,19 @@ def run(cfg: TrainConfig | None = None) -> dict:
         for c in json.loads(results_path.read_text(encoding="utf-8"))["candidates"]:
             status[c["ficha_id"]] = (c["status"], c["score"], c["rank"])
     order = np.argsort(-sim)
+    agreement = None
+    scored = [(float(sim[j]), status[i][1]) for j, i in enumerate(ids) if i in status and status[i][1] is not None]
+    if len(scored) > 10:
+        from scipy.stats import spearmanr
+
+        rho, p = spearmanr([a for a, _ in scored], [b for _, b in scored])
+        top_blast = {i for i, st in status.items() if st[2] is not None and st[2] <= 25}
+        near = [ids[j] for j in order[1:26]]
+        agreement = {"spearman_sim_vs_score": float(rho), "spearman_p": float(p), "n": len(scored),
+                     "top25_overlap": sum(1 for i in near if i in top_blast)}
     galaxy = {
         "meta": {"model": "Quipu2Vec", "config": asdict(cfg), "final": res["history"][-1],
+                 "evaluation": res["evaluation"], "agreement_with_quipublast": agreement,
                  "train_seconds": round(res["train_seconds"], 1),
                  "device": "cuda" if torch.cuda.is_available() else "cpu"},
         "points": [

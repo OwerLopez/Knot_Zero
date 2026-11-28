@@ -12,92 +12,109 @@
    "batch_size": 64,
    "lr": 0.0003,
    "weight_decay": 0.01,
-   "seed": 20261128
+   "seed": 20261128,
+   "holdout": 0.1,
+   "eval_passes": 5
   },
   "final": {
-   "loss": 3.10196738243103,
-   "value_mae": 0.8596043705940246,
-   "color_acc": 0.4536051332950592,
+   "loss": 3.2031772136688232,
+   "value_mae": 0.8969085017840067,
+   "color_acc": 0.4443509578704834,
    "epoch": 59
   },
-  "train_seconds": 20.7,
+  "evaluation": {
+   "heldout_fichas": 58,
+   "masked_values": 1869,
+   "masked_colors": 3468,
+   "value_mae": 0.8990655840878311,
+   "value_mae_baseline_median": 1.3795022163370703,
+   "color_acc": 0.3944636678200692,
+   "color_acc_baseline_majority": 0.1842560553633218
+  },
+  "agreement_with_quipublast": {
+   "spearman_sim_vs_score": 0.19409264059294495,
+   "spearman_p": 0.00016875846107166677,
+   "n": 371,
+   "top25_overlap": 5
+  },
+  "train_seconds": 17.3,
   "device": "cuda"
  },
  "neighbors_of_reference": [
   {
    "ficha_id": "QU0489#1",
-   "sim": 0.9831610321998596,
+   "sim": 0.9848992824554443,
    "rank": 25
   },
   {
    "ficha_id": "QU0488#1",
-   "sim": 0.9697667360305786,
+   "sim": 0.9732626676559448,
    "rank": 33
   },
   {
-   "ficha_id": "QU0375#1",
-   "sim": 0.9693065881729126,
-   "rank": null
-  },
-  {
-   "ficha_id": "QU0343#1",
-   "sim": 0.9683249592781067,
-   "rank": 6
-  },
-  {
    "ficha_id": "QU0502#1",
-   "sim": 0.9653027057647705,
+   "sim": 0.9706037044525146,
    "rank": 26
   },
   {
+   "ficha_id": "QU0343#1",
+   "sim": 0.9683183431625366,
+   "rank": 7
+  },
+  {
    "ficha_id": "QU0247#1",
-   "sim": 0.9567762613296509,
-   "rank": 265
+   "sim": 0.9634140729904175,
+   "rank": 268
+  },
+  {
+   "ficha_id": "QU0375#1",
+   "sim": 0.9614428281784058,
+   "rank": null
   },
   {
    "ficha_id": "QU0448#1",
-   "sim": 0.9540941119194031,
+   "sim": 0.956716775894165,
    "rank": 50
   },
   {
    "ficha_id": "QU0406#1",
-   "sim": 0.953377902507782,
-   "rank": 346
-  },
-  {
-   "ficha_id": "QU0052#1",
-   "sim": 0.951224684715271,
-   "rank": null
-  },
-  {
-   "ficha_id": "QU0272#1",
-   "sim": 0.951042890548706,
-   "rank": null
+   "sim": 0.9541915059089661,
+   "rank": 356
   },
   {
    "ficha_id": "QU0193#1",
-   "sim": 0.9439877271652222,
+   "sim": 0.9538880586624146,
    "rank": 76
   },
   {
-   "ficha_id": "QU0275#1",
-   "sim": 0.942782998085022,
+   "ficha_id": "QU0272#1",
+   "sim": 0.9513524770736694,
    "rank": null
   },
   {
-   "ficha_id": "QU0317#1",
-   "sim": 0.9420225620269775,
-   "rank": 215
-  },
-  {
-   "ficha_id": "QU0528#1",
-   "sim": 0.9415631294250488,
+   "ficha_id": "QU0275#1",
+   "sim": 0.949699878692627,
    "rank": null
   },
   {
    "ficha_id": "QU0491#1",
-   "sim": 0.9400489330291748,
+   "sim": 0.9477745294570923,
    "rank": 20
+  },
+  {
+   "ficha_id": "QU0052#1",
+   "sim": 0.9466263055801392,
+   "rank": null
+  },
+  {
+   "ficha_id": "QU0317#1",
+   "sim": 0.9455136656761169,
+   "rank": 215
+  },
+  {
+   "ficha_id": "QU0441#1",
+   "sim": 0.9388537406921387,
+   "rank": 238
   }
  ]
 }

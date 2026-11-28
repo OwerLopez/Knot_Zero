@@ -96,8 +96,32 @@ Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con 
 </tr>
 </table>
 
-Además: **Pregúntale al quipu** (asistente con RAG correctivo y guardia numérica) y **Quipu Vision**
-(lectura de cuerdas y colores desde la foto de la réplica).
+Además: **Pregúntale al quipu**, un chat flotante (abajo a la izquierda o `Ctrl + K`) con RAG correctivo
+en Gemini, historial de conversación, citas enlazadas y guardia numérica; sin API responde con un
+**motor local determinista** que sólo copia cifras de los resultados publicados y hechos citados
+(funciona también en el despliegue estático). Y **Quipu Vision** (lectura de cuerdas y colores desde
+la foto de la réplica).
+
+### Fuentes verificables
+
+La vista **Fuentes y cotejo** muestra la huella SHA-256 de cada archivo oficial (Medium, Large, ficha
+QU1001, presentación de Rojas, Murra 1983), una línea de tiempo con página citada y el cotejo de la
+ficha QU1001 cuerda por cuerda frente a Rojas y Murra. El cotejo encontró **una discrepancia**: la
+cuerda 23 (cargadores del tambo) vale 40 en la ficha oficial y 80 en Rojas (diap. 5) y Murra (1983: 81).
+Pertenece al grupo «otros», fuera de la firma (A + B) + C, así que no altera ningún resultado.
+
+### Quipu2Vec: qué tan bien aprendió
+
+Evaluado en 58 fichas reservadas que la red nunca vio (15 % de cuerdas ocultas, 5 máscaras):
+
+| Métrica | Quipu2Vec | Línea base trivial |
+|---|---|---|
+| Error absoluto de log(1 + valor) | **0.90** | 1.38 (mediana) |
+| Acierto de color Ascher | **39 %** | 18 % (color más frecuente) |
+| Acuerdo con QuipuBLAST (Spearman, 371 fichas) | ρ = 0.19 (p = 0.0002) | — |
+
+La red generaliza a quipus no vistos, pero su acuerdo con el método estadístico es débil: por eso es
+una señal secundaria y no entra en el ranking.
 
 ## Método
 
@@ -252,11 +276,11 @@ docs/              método · uso del corpus · referencias · guion del pitch
   ficha; el bloque de resultados de este README se **genera** desde `artifacts/results.json`.
 * **Contratos de datos.** Pandera valida la capa gold; posiciones contiguas, `n_known ≤ n_cords` y
   `value IS NULL ⇔ NOT value_known`.
-* **Pruebas (27).** Unitarias (firma, invariancia de escala, ausente ≠ 0, p-valores nunca nulos, BH,
+* **Pruebas (33).** Unitarias (firma, invariancia de escala, ausente ≠ 0, p-valores nunca nulos, BH,
   guardia numérica, visión) y **de integridad sobre los datos reales**: reproducen el ejemplo
   oficial KH0002 de la guía (31 cuerdas, cuerdas T #7 y #14, valores 39 → 2 y 1, espaciados 0 / 6,5 /
   0 / 40 cm), la ficha de Huánuco (800/700/800/580/148/500/500 y subsidiarias 10 y 20) y
-  recalculan desde el lakehouse cada suma publicada en el ranking; además API y servidor MCP.
+  recalculan desde el lakehouse cada suma publicada en el ranking; además API (incluido el historial del chat) y servidor MCP.
   CI en GitHub Actions con `ruff` + `pytest`.
 * **Verificación por nudos.** Con la edición Large se recalcula el valor de cada colgante desde
   sus nudos aceptados de los registros OKR y Ascher. En la edición fijada, los 24 802 colgantes

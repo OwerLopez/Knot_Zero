@@ -62,9 +62,15 @@ class PermutationRequest(BaseModel):
     model: str = Field("cords", pattern="^(cords|groups)$")
 
 
+class ChatTurn(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., max_length=4000)
+
+
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=3, max_length=600)
     ficha_id: str | None = None
+    history: list[ChatTurn] = Field(default_factory=list, max_length=12)
 
 
 @app.get("/api/health")
@@ -106,7 +112,8 @@ def ask(req: AskRequest) -> dict:
     from knotzero.ai.assistant import get_assistant
 
     try:
-        return get_assistant().ask(req.question, req.ficha_id).to_dict()
+        history = [turn.model_dump() for turn in req.history]
+        return get_assistant().ask(req.question, req.ficha_id, history).to_dict()
     except Exception as e:  # errores del proveedor no deben tumbar la demo
         raise HTTPException(502, f"asistente no disponible: {e}") from e
 

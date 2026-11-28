@@ -78,3 +78,25 @@ def test_evidence_pdf_reports_observed_window_and_candidate_identity(client):
     assert "QU0477 / KH0492" in text and "Incahuasi" in text
     assert "okr:cord:3052488" in text and "Permutación de cuerdas" in text
     assert response.headers["content-disposition"] == 'attachment; filename="knotzero-QU0477-1.pdf"'
+
+
+def test_ask_forwards_conversation_history(client, monkeypatch):
+    """El chat flotante envía el historial; la API lo valida y lo pasa al asistente."""
+    from knotzero.ai import assistant as mod
+
+    seen = {}
+
+    class Fake:
+        def ask(self, question, ficha_id=None, history=None):
+            seen.update(question=question, ficha_id=ficha_id, history=history)
+            return mod.Answer(question, "ok", [], {"ok": True, "checked": 0}, [], None)
+
+    monkeypatch.setattr(mod, "get_assistant", lambda: Fake())
+    body = {"question": "¿Y el segundo bloque?", "ficha_id": "QU0477#1",
+            "history": [{"role": "user", "content": "Explica el bloque 1"},
+                        {"role": "assistant", "content": "El bloque 1 es (944 + 681) + 518."}]}
+    r = client.post("/api/ask", json=body)
+    assert r.status_code == 200 and r.json()["answer"] == "ok"
+    assert seen["history"][1] == {"role": "assistant", "content": "El bloque 1 es (944 + 681) + 518."}
+    bad = client.post("/api/ask", json={**body, "history": [{"role": "system", "content": "x"}]})
+    assert bad.status_code == 422

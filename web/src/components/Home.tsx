@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import QuipuScene from './QuipuScene'
 import QuipuDiagram from './QuipuDiagram'
 import { webGLAvailable } from '../lib/webgl'
+import KnotReader from './KnotReader'
+import { GLOSSARY, SOURCES, TIMELINE } from '../lib/history'
 import type { ColorMap } from '../lib/colors'
 import { loadFichaCords, REFERENCE_ID } from '../lib/corpus'
 import type { FichaPayload, Results } from '../lib/types'
@@ -37,7 +39,7 @@ export default function Home({
   results: Results
   colorMap: ColorMap
   onExplore: (fichaId: string) => void
-  onGo: (view: 'ranking' | 'validacion' | 'metodo') => void
+  onGo: (view: 'ranking' | 'validacion' | 'metodo' | 'historia' | 'fuentes') => void
 }) {
   const [gl] = useState(webGLAvailable)
   const [ref, setRef] = useState<FichaPayload | null>(null)
@@ -53,14 +55,17 @@ export default function Home({
     <div className="home">
       <section className="hero">
         <div className="hero-text">
-          <span className="eyebrow">Hackatón Global del Quipu 2026 · Cusco</span>
-          <h2>Buscamos la estructura de Huánuco en {c.fichas_total} fichas arqueológicas.</h2>
+          <span className="hero-kicker">Hackatón Global del Quipu 2026, Cusco</span>
+          <h2>En 1549, los chupaychu respondieron con un quipu. ¿Quedan otros quipus con la misma estructura?</h2>
           <p>
-            KnotZero lleva a los quipus la técnica con la que la genética encuentra un gen dentro de un genoma: busca una
-            estructura y mide qué tan frecuente es bajo distintos barajados del orden.
+            Ante los inspectores de la visita de 1549, los señores chupaychu y sus khipu-kamayuq detallaron cuánta gente
+            daban al Inca. Alejo Rojas propone que ese registro tenía dos bloques gemelos. KnotZero busca esa
+            arquitectura en {c.fichas_total} fichas de quipus arqueológicos y mide, barajando las cuerdas miles de veces,
+            si lo encontrado puede ser casualidad.
           </p>
           <div className="cta">
             <button className="primary" onClick={() => onExplore(top.ficha_id)}>Ver el hallazgo principal</button>
+            <button onClick={() => onGo('historia')}>Ver el recorrido de 1549</button>
             <button onClick={() => onGo('metodo')}>Cómo funciona</button>
           </div>
         </div>
@@ -74,6 +79,8 @@ export default function Home({
           <span className="caption">Esquema de la réplica de Huánuco (QU1001) basado en la ficha oficial</span>
         </div>
       </section>
+
+      <KnotReader />
 
       <section className="steps">
         <article>
@@ -142,6 +149,28 @@ export default function Home({
           <li><span>E-value</span><b>{top.e_value.toFixed(2)}</b><small>quipus así esperados por azar</small></li>
           <li><span>Estabilidad</span><b>{Math.round(top.stability_top5 * 100)} %</b><small>sigue en el top 5 al cambiar parámetros</small></li>
         </ul>
+      </section>
+
+      <section className="timeline" aria-labelledby="home-tl">
+        <h3 id="home-tl">Del testimonio de 1549 al modelo</h3>
+        <ol>
+          {TIMELINE.map((e, i) => (
+            <li key={i}>
+              <span className="year">{e.year}</span>
+              <span className="ttl">{e.title}</span>
+              <p>{e.fact.text}</p>
+              <cite>{SOURCES[e.fact.source].label}, {e.fact.locator}</cite>
+            </li>
+          ))}
+        </ol>
+        <div className="cta"><button onClick={() => onGo('fuentes')}>Cotejar la ficha con Rojas y Murra</button></div>
+      </section>
+
+      <section className="glossary" aria-labelledby="gl">
+        <h3 id="gl" className="section-title">Palabras que verás en KnotZero</h3>
+        <dl>
+          {GLOSSARY.map((g) => <div key={g.term}><dt>{g.term}</dt><dd>{g.plain}</dd></div>)}
+        </dl>
       </section>
 
       <p className="disclaimer">

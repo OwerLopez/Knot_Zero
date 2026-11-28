@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap');
+/* fuentes: Alegreya y Alegreya Sans se cargan desde index.html */
 
 :root {
   --bg: #0f0d0b;
@@ -12,7 +12,7 @@
   --ok: #5dade2;
   --warn: #eb984e;
   --bad: #6b5d4f;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: 'Alegreya Sans', system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -33,7 +33,7 @@ header {
 }
 .brand { display: flex; gap: 12px; align-items: center; }
 .brand .logo { font-size: 28px; color: var(--accent); }
-.brand h1 { margin: 0; font-family: Fraunces, serif; font-size: 22px; letter-spacing: .3px; }
+.brand h1 { margin: 0; font-family: Alegreya, serif; font-size: 22px; letter-spacing: .3px; }
 .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 nav { display: flex; gap: 6px; flex-wrap: wrap; }
 nav button {
@@ -79,14 +79,14 @@ footer { padding: 12px 20px; font-size: 12px; color: var(--muted); border-top: 1
 .mode-toggle button.on { background: var(--accent); color: #1a1410; font-weight: 600; }
 .diagram-wrap { flex: 1; overflow: auto; background: #fbf7f0; min-height: 360px; }
 .qdiagram { display: block; }
-.qd-ord { font: 600 11px Inter, sans-serif; fill: #6f6255; }
-.qd-val { font: 700 15px Inter, sans-serif; fill: #2b2118; }
+.qd-ord { font: 600 11px 'Alegreya Sans', sans-serif; fill: #6f6255; }
+.qd-val { font: 700 15px 'Alegreya Sans', sans-serif; fill: #2b2118; }
 .qd-val.missing { fill: #a59888; }
 .qd-col { font: 11px ui-monospace, monospace; fill: #6f6255; }
-.qd-sub { font: 10px Inter, sans-serif; fill: #5f7d99; }
-.qd-gap { font: 600 11px Inter, sans-serif; fill: #6f6255; }
-.qd-role { font: 700 12px Inter, sans-serif; }
-.qd-block { font: 11px Inter, sans-serif; fill: #8a7a6a; }
+.qd-sub { font: 10px 'Alegreya Sans', sans-serif; fill: #5f7d99; }
+.qd-gap { font: 600 11px 'Alegreya Sans', sans-serif; fill: #6f6255; }
+.qd-role { font: 700 12px 'Alegreya Sans', sans-serif; }
+.qd-block { font: 11px 'Alegreya Sans', sans-serif; fill: #8a7a6a; }
 .qd-legend { margin: 0; padding: 8px 14px 12px; font-size: 11.5px; color: #6f6255; background: #fbf7f0; }
 .evidence { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 10px 0; }
 .evidence h4 { margin: 0 0 6px; font-size: 13px; }
@@ -137,7 +137,7 @@ footer { padding: 12px 20px; font-size: 12px; color: var(--muted); border-top: 1
 .home { max-width: 1280px; margin: 0 auto; padding: 28px 20px 40px; }
 .eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .hero { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 28px; align-items: center; }
-.hero h2 { font-family: Fraunces, serif; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.12; margin: 10px 0 14px; }
+.hero h2 { font-family: Alegreya, serif; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.12; margin: 10px 0 14px; }
 .hero p { color: #cfc4b5; font-size: 16px; line-height: 1.6; max-width: 560px; }
 .hero-3d { position: relative; height: 460px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
 .hero-3d .scene { height: 100%; }
@@ -158,12 +158,12 @@ footer { padding: 12px 20px; font-size: 12px; color: var(--muted); border-top: 1
 .dg-title { font-size: 12px; font-weight: 600; }
 .dg-box { fill: #221d19; stroke: #3a322b; }
 .dg-box.c { stroke: #f4d03f; }
-.dg-num { fill: var(--text); font-size: 18px; font-weight: 600; font-family: Inter, sans-serif; }
+.dg-num { fill: var(--text); font-size: 18px; font-weight: 600; font-family: 'Alegreya Sans', sans-serif; }
 .dg-op { fill: var(--muted); font-size: 18px; }
-.dg-total { font-size: 18px; font-weight: 700; font-family: Inter, sans-serif; }
+.dg-total { font-size: 18px; font-weight: 700; font-family: 'Alegreya Sans', sans-serif; }
 .finding { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; margin-top: 30px; padding: 24px; border-radius: 18px;
   background: linear-gradient(135deg, rgba(72,201,176,.10), rgba(244,208,63,.06)); border: 1px solid #2f4a43; }
-.finding h3 { font-family: Fraunces, serif; font-size: 24px; margin: 8px 0; }
+.finding h3 { font-family: Alegreya, serif; font-size: 24px; margin: 8px 0; }
 .finding p { color: #cfc4b5; line-height: 1.6; }
 .compare-rows { display: grid; gap: 6px; margin-top: 10px; }
 .compare-rows > div { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(0,0,0,.25); font-variant-numeric: tabular-nums; }
@@ -172,7 +172,7 @@ footer { padding: 12px 20px; font-size: 12px; color: var(--muted); border-top: 1
 .badges { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; align-content: center; }
 .badges li { background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; }
 .badges span { font-size: 12px; color: var(--muted); }
-.badges b { font-size: 30px; font-family: Fraunces, serif; }
+.badges b { font-size: 30px; font-family: Alegreya, serif; }
 .badges small { color: var(--muted); }
 .disclaimer { margin-top: 22px; color: var(--muted); font-size: 13px; text-align: center; }
 @media (max-width: 1000px) {
@@ -207,7 +207,7 @@ details { font-size: 12px; color: var(--muted); }
 
 /* Páginas */
 .page { max-width: 1200px; margin: 0 auto; padding: 22px 20px 40px; }
-.page h2 { font-family: Fraunces, serif; font-size: 26px; margin: 0 0 6px; }
+.page h2 { font-family: Alegreya, serif; font-size: 26px; margin: 0 0 6px; }
 .page h3 { margin: 26px 0 8px; font-size: 16px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
 .clickable { cursor: pointer; }

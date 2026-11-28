@@ -1,9 +1,10 @@
-import { Canvas, type ThreeEvent } from '@react-three/fiber'
-import { Bounds, ContactShadows, Environment, Html, Lightformer, OrbitControls } from '@react-three/drei'
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
+import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from '@react-three/drei'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { EffectComposer, N8AO, Vignette, Bloom, SMAA } from '@react-three/postprocessing'
 import RealisticPendants from './RealisticPendants'
 import { feltTexture, fiberTexture } from '../lib/fiber'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { patternColors, ROLE_COLORS, type ColorMap } from '../lib/colors'
 import type { CordRow, Hit } from '../lib/types'
@@ -193,7 +194,7 @@ function Highlights({ cords, layout, hit, offset, planes = true }: { cords: Cord
               <boxGeometry args={[w, 0.1, 0.1]} />
               <meshBasicMaterial color={ROLE_COLORS[bl.role]} toneMapped={false} />
             </mesh>
-            <Html position={[cx, 2.3, 0]} center distanceFactor={44} zIndexRange={[10, 0]}>
+            <Html position={[cx, 2.1, 0]} center zIndexRange={[2, 0]} style={{ pointerEvents: 'none' }}>
               <div className="tag3d" style={{ borderColor: ROLE_COLORS[bl.role] }}>
                 <b style={{ color: ROLE_COLORS[bl.role] }}>{bl.role}</b>
                 <span>{bl.role === 'C' ? cLabel : bl.sum === null ? '?' : `${missing ? '≥' : ''}${bl.sum}`}</span>
@@ -205,6 +206,77 @@ function Highlights({ cords, layout, hit, offset, planes = true }: { cords: Cord
     </group>
   )
 }
+
+
+type View = 'fit' | 'front' | 'angle' | 'side' | 'in' | 'out'
+export interface RigHandle { go: (v: View) => void }
+
+/**
+ * Encuadre propio: calcula la distancia que hace caber el quipu completo (ancho y alto) en el
+ * campo de visión de la cámara y anima hacia vistas predefinidas. Reemplaza a <Bounds>, que
+ * re-encuadraba por su cuenta y peleaba con OrbitControls al rotar o hacer zoom.
+ */
+const CameraRig = forwardRef<RigHandle, { width: number; height: number; fitKey: string; autoRotate: boolean }>(
+  function CameraRig({ width, height, fitKey, autoRotate }, ref) {
+    const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
+    const size = useThree((s) => s.size)
+    const controls = useThree((s) => s.controls) as OrbitControlsImpl | null
+    const anim = useRef<number>(0)
+    const fitDistance = useCallback(() => {
+      const v = THREE.MathUtils.degToRad(camera.fov) / 2
+      const aspect = size.width / Math.max(1, size.height)
+      const byH = (height / 2) / Math.tan(v)
+      const byW = (width / 2) / (Math.tan(v) * aspect)
+      return Math.max(byH, byW) * 1.15 + 1.5
+    }, [camera.fov, size.width, size.height, width, height])
+
+    const fly = useCallback((pos: THREE.Vector3, target = new THREE.Vector3(0, -0.5, 0)) => {
+      cancelAnimationFrame(anim.current)
+      const from = camera.position.clone()
+      const fromT = controls ? controls.target.clone() : new THREE.Vector3()
+      const t0 = performance.now()
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / 650)
+        const e = 1 - Math.pow(1 - k, 3)
+        camera.position.lerpVectors(from, pos, e)
+        if (controls) { controls.target.lerpVectors(fromT, target, e); controls.update() } else camera.lookAt(target)
+        if (k < 1) anim.current = requestAnimationFrame(step)
+      }
+      anim.current = requestAnimationFrame(step)
+    }, [camera, controls])
+
+    const go = useCallback((v: View) => {
+      const d = fitDistance()
+      const target = controls ? controls.target.clone() : new THREE.Vector3(0, -0.5, 0)
+      if (v === 'fit' || v === 'front') return fly(new THREE.Vector3(0, -0.5, d))
+      if (v === 'angle') return fly(new THREE.Vector3(-d * 0.42, d * 0.22, d * 0.88))
+      if (v === 'side') return fly(new THREE.Vector3(d * 0.92, 0.8, d * 0.38))
+      const dir = camera.position.clone().sub(target)
+      const len = THREE.MathUtils.clamp(dir.length() * (v === 'in' ? 0.7 : 1.4), 3, d * 3)
+      fly(target.clone().add(dir.setLength(len)), target)
+    }, [fitDistance, fly, camera, controls])
+
+    useImperativeHandle(ref, () => ({ go }), [go])
+    useEffect(() => {
+      // encuadre inicial inmediato (sin animación) y cada vez que cambia el contenido
+      const d = fitDistance()
+      camera.position.set(0, -0.5, d)
+      camera.near = 0.1
+      camera.far = d * 10
+      camera.updateProjectionMatrix()
+      if (controls) {
+        controls.target.set(0, -0.5, 0)
+        controls.minDistance = 3
+        controls.maxDistance = d * 3
+        controls.update()
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [fitKey, controls])
+    useEffect(() => { if (controls) controls.autoRotate = autoRotate }, [controls, autoRotate])
+    useEffect(() => () => cancelAnimationFrame(anim.current), [])
+    return null
+  },
+)
 
 export default function QuipuScene({
   cords, colorMap, hit, offset = 0,
@@ -227,9 +299,15 @@ export default function QuipuScene({
     return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, 0.24, 12, false)
   }, [layout.width])
   const primaryTex = useMemo(() => fiberTexture(['#d8c7a8', '#b9a27f'], 'Z'), [])
+  const rig = useRef<RigHandle>(null)
+  const [spin, setSpin] = useState(false)
+  const [active, setActive] = useState<View>('fit')
+  const fitKey = `${offset}:${cords.length}:${hit?.window ?? -1}`
+  const press = (v: View) => { rig.current?.go(v); if (v !== 'in' && v !== 'out') setActive(v) }
   return (
     <div className="scene">
-      <Canvas shadows camera={{ position: [0, -4, 40], fov: 35 }} dpr={[1, 2]} gl={{ antialias: false }}>
+      <Canvas shadows camera={{ position: [0, -0.5, 40], fov: 35 }} dpr={[1, 2]} gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+        onDoubleClick={() => press('fit')}>
         <color attach="background" args={['#141312']} />
         <ambientLight intensity={0.25} />
         <directionalLight
@@ -243,7 +321,8 @@ export default function QuipuScene({
           <Lightformer form="rect" intensity={0.8} color="#ffcf9a" position={[-12, 0, 6]} scale={[6, 20, 1]} />
           <Lightformer form="circle" intensity={1.2} position={[10, 4, 8]} scale={4} />
         </Environment>
-        <Bounds fit clip observe margin={1.08} key={`${offset}:${cords.length}:${hit?.window ?? -1}`}>
+        <CameraRig ref={rig} width={layout.width + 4} height={CORD_LEN + 4.5} fitKey={fitKey} autoRotate={spin} />
+        <fog attach="fog" args={['#141312', 60, 220]} />
           <group position={[-layout.width / 2, CORD_LEN / 2, 0]}>
             <mesh geometry={primary} castShadow receiveShadow>
               <meshPhysicalMaterial map={primaryTex.map} bumpMap={primaryTex.bump} bumpScale={2.5} roughness={0.9}
@@ -257,14 +336,14 @@ export default function QuipuScene({
             )}
             {realistic && hit && <Highlights cords={cords} layout={layout} hit={hit} offset={offset} planes={false} />}
           </group>
-        </Bounds>
         {/* fondo de fieltro como en la foto de la réplica */}
         <mesh position={[0, -2, -1.6]} receiveShadow>
           <planeGeometry args={[400, 200]} />
           <meshStandardMaterial map={felt} roughness={1} color="#8a8a8e" />
         </mesh>
         <ContactShadows position={[0, -CORD_LEN / 2 - 1.2, 0]} opacity={0.5} scale={120} blur={2.6} far={10} />
-        <OrbitControls makeDefault enableDamping minPolarAngle={0.4} maxPolarAngle={Math.PI - 0.4} />
+        <OrbitControls makeDefault enableDamping dampingFactor={0.08} zoomToCursor screenSpacePanning
+          minPolarAngle={0.15} maxPolarAngle={Math.PI - 0.15} autoRotateSpeed={0.8} rotateSpeed={0.55} zoomSpeed={0.9} />
         <EffectComposer multisampling={0}>
           <N8AO aoRadius={0.6} intensity={2.2} distanceFalloff={0.6} halfRes />
           <Bloom intensity={0.35} luminanceThreshold={0.9} mipmapBlur />
@@ -272,6 +351,15 @@ export default function QuipuScene({
           <Vignette offset={0.25} darkness={0.6} />
         </EffectComposer>
       </Canvas>
+      <div className="scene-tools" role="toolbar" aria-label="Controles de la cámara 3D">
+        <button className={active === 'fit' ? 'on' : ''} onClick={() => press('fit')} title="Encuadrar todo (doble clic)">Encuadrar</button>
+        <button className={active === 'angle' ? 'on' : ''} onClick={() => press('angle')} title="Vista en perspectiva">Perspectiva</button>
+        <button className={active === 'side' ? 'on' : ''} onClick={() => press('side')} title="Vista lateral">Lateral</button>
+        <span className="sep" />
+        <button onClick={() => press('in')} aria-label="Acercar" title="Acercar">＋</button>
+        <button onClick={() => press('out')} aria-label="Alejar" title="Alejar">－</button>
+        <button className={spin ? 'on' : ''} onClick={() => setSpin((x) => !x)} aria-pressed={spin} title="Girar automáticamente">Girar</button>
+      </div>
       <div className="scene-badge">{realistic ? 'Render realista · fibra torcida y nudos decimales' : 'Modo rápido (ficha extensa)'}</div>
       <div className="scene-hud">
         {hovered ? (
@@ -282,7 +370,7 @@ export default function QuipuScene({
             {hit && roleOf(hovered.pos, hit) && <> · rol <b>{roleOf(hovered.pos, hit)}</b></>}
           </>
         ) : (
-          <span className="muted">Arrastra para rotar · rueda para acercar · pasa el cursor sobre una cuerda</span>
+          <span className="muted">Arrastra para girar · rueda para acercar donde apunta el cursor · clic derecho para desplazar · doble clic para encuadrar · pasa el cursor sobre una cuerda</span>
         )}
       </div>
     </div>
