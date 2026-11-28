@@ -12,7 +12,7 @@
 2. Sólo colgantes de nivel 1 forman la secuencia; las subsidiarias se cuentan por cuerda.
 3. Grupos = corridas contiguas de `okr_group_id`.
 4. Escaneadas: fichas con ≥ 4 grupos (408). Evaluables con una ventana que cumple la completitud mínima: 371. No evaluables: 216 (se listan abajo con su motivo).
-5. Valores con `value_status` ≠ `available` se tratan como **desconocidos**, nunca como cero.
+5. Valores con `value_status` ≠ `available` se tratan como **desconocidos**, nunca como cero (regla de las bases). Como sensibilidad se publica la lectura de A. Rojas «sin nudos = 0»: una colgante `no_knots` vale 0 sólo si la edición Large registra su extremo intacto (`TERMINATION` K, U, D o TT).
 6. Sin muestreo: se evalúa el corpus completo; las permutaciones usan semillas fijas por ficha.
 
 ## Qué evidencias obtuvimos
@@ -25,12 +25,12 @@
 | 4 | QU0161 | KH0165 | Ocucaje | (6330 + 6330) + 103 · (6330 + 5471) + 99 | 0.773 | 0.78 | 0.007 | 57% | 44% |
 | 5 | QU0212 | KH0218 | probably Central Coast Late Period | (114 + 114) + 2 · (124 + 112) + 2 | 0.735 | 2.33 | 0.019 | 4% | 37% |
 | 6 | QU0240 | KH0247 | Leymebamba | (17836 + 14592) + 8441 · (16293 + 12928) + 9446 | 0.728 | 2.58 | 0.007 | 20% | 26% |
-| 7 | QU0343 | KH0359 | Paracas | (390 + 390) + 41 · (406 + 406) + 38 | 0.726 | 2.65 | 0.104 | 0% | 33% |
-| 8 | QU0501 | KH0516 | Incahuasi | (228 + 199) + 26 · (199 + 189) + 28 | 0.721 | 2.81 | 0.017 | 8% | 23% |
-| 9 | QU0312 | KH0325 | Santa | (≥96 + 81) + 4 · (99 + 97) + 4 | 0.684 | 4.69 | 0.012 | 0% | 20% |
-| 10 | QU0078 | KH0081 | Monte de Cacatilla, Valle de Nazca | (2212 + ≥1852) + 98 · (2250 + 1740) + 33 | 0.671 | 5.68 | 0.028 | 0% | 30% |
+| 7 | QU0501 | KH0516 | Incahuasi | (228 + 199) + 26 · (199 + 189) + 28 | 0.721 | 2.81 | 0.017 | 8% | 23% |
+| 8 | QU0312 | KH0325 | Santa | (≥96 + 81) + 4 · (99 + 97) + 4 | 0.684 | 4.69 | 0.012 | 0% | 20% |
+| 9 | QU0078 | KH0081 | Monte de Cacatilla, Valle de Nazca | (2212 + ≥1852) + 98 · (2250 + 1740) + 33 | 0.671 | 5.68 | 0.028 | 0% | 30% |
+| 10 | QU0451 | KH0466 | Ica | (264 + 235) + 35 · (262 + 330) + 34 | 0.619 | 11.39 | 0.006 | 0% | 38% |
 
-Distribución de estados: Compatible fuerte: 3, Compatible: 10, Parecido, no significativo: 33, No compatible: 325, No evaluable: 216.
+Distribución de estados: Compatible fuerte: 3, Compatible: 7, Parecido, no significativo: 36, No compatible: 325, No evaluable: 216.
 
 ## Fichas no evaluables
 

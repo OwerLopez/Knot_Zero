@@ -12,3 +12,4 @@ web/dist/
 .claude/
 web/public/vision/
 .playwright-mcp/
+web/public/data/vision.json

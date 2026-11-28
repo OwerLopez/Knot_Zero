@@ -59,6 +59,18 @@ def _corpus_null_lines(res: dict) -> str:
     return "\n".join(lines)
 
 
+def _zero_line(res: dict) -> str:
+    z = res.get("zero_reading")
+    if not z:
+        return ""
+    k = z["counts"]
+    moved = ", ".join(f"{r['quipu_id']} #{r['official_rank']}→#{r['zero_rank'] or 's/e'}" for r in z["official_top5"])
+    return (f"* **Lectura «sin nudos = 0»** (A. Rojas; extremo intacto = 0, roto o sin dato = desconocido): "
+            f"{k['intact_zero']} de {k['knotless_total']} colgantes sin nudos pasan a 0; evaluables "
+            f"{z['evaluable_official']} → {z['evaluable_zero']}; se mantienen {z['top5_overlap']} de 5 "
+            f"en el top 5 ({moved}).\n")
+
+
 def results_block(res: dict) -> str:
     c = res["corpus"]
     ref = res["controls"]["positive_reference"]
@@ -78,8 +90,9 @@ def results_block(res: dict) -> str:
 * **Calibración:** en {pa.get('n_calibration', 0)} fichas reales barajadas, la fracción con p ≤ 0.05 es {pa['false_positive_rate']:.1%} (nominal 5 %); con p ≤ 0.01 es {(pa.get('calibration') or {}).get('0.01', 0):.1%}.
 * **Cotejo por nudos:** {verified} de {positions} posiciones de las ventanas del top 5 tienen valor verificado con los nudos aceptados en Large.
 * **Contraste con la mezcla de cuerdas:** por azar esperaríamos ~{c['expected_by_chance_p05']} fichas con p ≤ 0.05; observamos **{c['observed_p05']}**; {c['significant_cords_q10']} sobreviven la corrección BH (q ≤ 0.10).
+* **Regla de estado:** compatible = puntaje ≥ 0.60, q de cuerdas ≤ 0.10 **y** p de grupos ≤ 0.05 (el orden mayor también debe ser improbable por azar); fuerte = además puntaje ≥ 0.75 y especificidad ≥ 90 % frente a 300 señuelos.
 * Estados: {", ".join(f"{STATUS[k]} {v}" for k, v in c['status_counts'].items())}.
-{_corpus_null_lines(res)}
+{_zero_line(res)}{_corpus_null_lines(res)}
 
 ### Los cinco quipus que mejor representan el modelo
 
@@ -114,7 +127,9 @@ def corpus_usage(res: dict) -> str:
         f"4. Escaneadas: fichas con ≥ 4 grupos ({c['fichas_escaneadas']}). "
         f"Evaluables con una ventana que cumple la completitud mínima: {c['fichas_evaluables']}. "
         f"No evaluables: {len(ne)} (se listan abajo con su motivo).",
-        "5. Valores con `value_status` ≠ `available` se tratan como **desconocidos**, nunca como cero.",
+        "5. Valores con `value_status` ≠ `available` se tratan como **desconocidos**, nunca como cero (regla de las"
+        " bases). Como sensibilidad se publica la lectura de A. Rojas «sin nudos = 0»: una colgante `no_knots` vale 0"
+        " sólo si la edición Large registra su extremo intacto (`TERMINATION` K, U, D o TT).",
         "6. Sin muestreo: se evalúa el corpus completo; las permutaciones usan semillas fijas por ficha.",
         "",
         "## Qué evidencias obtuvimos",

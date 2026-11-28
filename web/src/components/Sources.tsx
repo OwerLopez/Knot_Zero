@@ -1,4 +1,4 @@
-import { CONCORDANCE, SOURCES, TIMELINE } from '../lib/history'
+import { CONCORDANCE, ROJAS_ANSWERS, SOURCES, TIMELINE } from '../lib/history'
 import { ROLE_COLORS } from '../lib/colors'
 import type { Results } from '../lib/types'
 
@@ -22,8 +22,7 @@ const GROUP_COLOR: Record<string, string> = { ...ROLE_COLORS, C1: ROLE_COLORS.C,
 
 export default function Sources({ results }: { results: Results }) {
   const ref = results.motif.reference
-  const sum = (g: string, key: 'ficha' | 'rojas') => CONCORDANCE.filter((r) => r.group === g).reduce((a, r) => a + (r[key] ?? 0), 0)
-  const diffs = CONCORDANCE.filter((r) => r.rojas !== r.ficha)
+  const sum = (g: string) => CONCORDANCE.filter((r) => r.group === g).reduce((a, r) => a + (r.ficha ?? 0), 0)
   return (
     <div className="page">
       <h2>Fuentes y cotejo</h2>
@@ -46,43 +45,44 @@ export default function Sources({ results }: { results: Results }) {
         </ol>
       </section>
 
-      <h3 className="section-title" style={{ marginTop: 46 }}>La ficha de Huánuco, cuerda por cuerda</h3>
+      <h3 className="section-title" style={{ marginTop: 40 }}>La ficha de Huánuco, cuerda por cuerda</h3>
       <p className="lead muted">
         La ficha QU1001 del reto ordena 26 colgantes y dos subsidiarias. Murra (1983) numera el testimonio de otra forma: pone los
         10 y 20 yanaconas como cuerdas propias y trata la minería aparte. Las sumas de los bloques coinciden.
       </p>
-      {diffs.length > 0 && (
-        <div className="callout">
-          <b>Una discrepancia, sin efecto en la búsqueda.</b>{' '}
-          {diffs.map((r) => `La cuerda ${r.cord} (${r.service.toLowerCase()}) vale ${r.ficha} en la ficha oficial, pero ${r.rojas} en la presentación de Rojas y ${r.murra.value} en Murra.`).join(' ')}{' '}
-          Pertenece al grupo «otros» (cuerdas 22 a 24), que no entra en la firma (A + B) + C. Usamos el valor de la ficha oficial, como piden las bases.
-        </div>
-      )}
+      <div className="callout ok">
+        <b>Grupo «otros» (cuerdas 22 a 24).</b> Rojas y Murra dan 68 guardas del tambo, 80 cargadores y 40 para la guarda de las
+        mujeres del Inca. En la ficha, las dos cuerdas GG de 40 suman los 80 cargadores y la guarda de las mujeres del Inca no tiene
+        cuerda, como confirmó Alejo Rojas a los equipos. Este grupo no entra en la firma (A + B) + C.
+      </div>
       <div className="research-scroll">
         <table className="sources-table">
           <thead>
-            <tr><th>Cuerda</th><th>Bloque</th><th>Servicio (testimonio de 1549)</th><th>Ficha QU1001</th><th>Rojas</th><th>Murra</th><th>Nota</th></tr>
+            <tr><th>Cuerda</th><th>Bloque</th><th>Categoría</th><th>Servicio (testimonio de 1549)</th><th>Ficha QU1001</th><th>Rojas</th><th>Murra</th><th>Nota</th></tr>
           </thead>
           <tbody>
-            {CONCORDANCE.map((r) => {
-              const diff = r.rojas !== r.ficha
+            {CONCORDANCE.map((r, i) => {
+              const paired = !!r.pair
+              const first = paired && CONCORDANCE[i - 1]?.pair !== r.pair
               return (
-                <tr key={r.cord} className={diff ? 'diff' : ''}>
-                  <td>#{r.cord}</td>
+                <tr key={r.cord ?? `s${i}`} className={r.cord === null ? 'missing-row' : ''}>
+                  <td>{r.cord === null ? '—' : `#${r.cord}`}</td>
                   <td><span className="grp" style={{ background: GROUP_COLOR[r.group] }}>{r.group}</span></td>
+                  <td><small>{r.category}</small></td>
                   <td>{r.service}</td>
-                  <td className={`num ${diff ? 'bad' : ''}`}>{r.ficha}</td>
-                  <td className="num">{r.rojas ?? '—'}</td>
-                  <td className="num">{r.murra.value ?? '—'}{r.murra.n !== null && r.murra.n !== r.cord ? <small> (c. {r.murra.n})</small> : null}</td>
+                  <td className="num">{r.ficha ?? <small>sin cuerda</small>}</td>
+                  {paired ? (first ? <td className="num" rowSpan={2}>{r.rojas} <small>(par)</small></td> : null) : <td className="num">{r.rojas ?? '—'}</td>}
+                  {paired ? (first ? <td className="num" rowSpan={2}>{r.murra.value} <small>(c. {r.murra.n})</small></td> : null)
+                    : <td className="num">{r.murra.value ?? '—'}{r.murra.n !== null && r.murra.n !== r.cord ? <small> (c. {r.murra.n})</small> : null}</td>}
                   <td><small>{r.murra.note ?? ''}</small></td>
                 </tr>
               )
             })}
           </tbody>
           <tfoot>
-            <tr><td colSpan={7}>
+            <tr><td colSpan={8}>
               <div className="callout ok">
-                Sumas según la ficha: A₁ = {sum('A1', 'ficha')}, B₁ = {sum('B1', 'ficha')}, C₁ = {sum('C1', 'ficha')} · A₂ = {sum('A2', 'ficha')}, B₂ = {sum('B2', 'ficha')}, C₂ = {sum('C2', 'ficha')}.
+                Sumas según la ficha: A₁ = {sum('A1')}, B₁ = {sum('B1')}, C₁ = {sum('C1')} · A₂ = {sum('A2')}, B₂ = {sum('B2')}, C₂ = {sum('C2')} · otros = {sum('otros')} (68 + 40 + 40).
                 El motor deriva la misma firma de la ficha: ({ref.A1} + {ref.B1}) + {ref.C1} = {ref.block_state} y ({ref.A2} + {ref.B2}) + {ref.C2} = {ref.block_local}.
               </div>
             </td></tr>
@@ -90,7 +90,16 @@ export default function Sources({ results }: { results: Results }) {
         </table>
       </div>
 
-      <h3 className="section-title" style={{ marginTop: 46 }}>Archivos oficiales y su huella SHA-256</h3>
+      <h3 className="section-title" style={{ marginTop: 40 }}>Lo que respondió el autor del modelo y cómo lo aplicamos</h3>
+      <p className="lead muted">Respuestas de Alejo Rojas a preguntas de los equipos en el canal oficial del hackatón, resumidas sin agregar contenido.</p>
+      <div className="research-scroll">
+        <table className="sources-table answers-table">
+          <thead><tr><th>Tema</th><th>Respuesta de A. Rojas</th><th>Cómo lo aplica KnotZero</th></tr></thead>
+          <tbody>{ROJAS_ANSWERS.map((a) => <tr key={a.topic}><td><b>{a.topic}</b></td><td>{a.answer}</td><td>{a.applied}</td></tr>)}</tbody>
+        </table>
+      </div>
+
+      <h3 className="section-title" style={{ marginTop: 40 }}>Archivos oficiales y su huella SHA-256</h3>
       <p className="lead muted">
         Si descargas cualquiera de estos archivos y calculas su SHA-256, debe dar exactamente este valor. El corpus no se copia en
         este repositorio (bases, sección 8): la web lo lee en vivo desde la fuente fijada.
@@ -104,7 +113,7 @@ export default function Sources({ results }: { results: Results }) {
         </tbody>
       </table>
 
-      <h3 className="section-title" style={{ marginTop: 46 }}>Bibliografía</h3>
+      <h3 className="section-title" style={{ marginTop: 40 }}>Bibliografía</h3>
       <ul className="prose">
         {Object.values(SOURCES).map((s) => (
           <li key={s.label}>{s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.label}</a> : s.label}</li>

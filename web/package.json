@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test:engine": "node --experimental-strip-types scripts/verify-engine.mjs",
+    "test:assistant": "node --experimental-strip-types scripts/verify-assistant.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

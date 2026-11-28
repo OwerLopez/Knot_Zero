@@ -3,7 +3,8 @@ import type { AscherColor, NullSummary, Results } from './types'
 const base = `${import.meta.env.BASE_URL}data`
 
 async function getJSON<T>(path: string): Promise<T> {
-  const res = await fetch(`${base}/${path}`)
+  // revalida con el servidor (ETag): nunca mostrar resultados de una corrida anterior
+  const res = await fetch(`${base}/${path}`, { cache: 'no-cache' })
   if (!res.ok) throw new Error(`No se pudo cargar ${path} (${res.status})`)
   return res.json() as Promise<T>
 }

@@ -4,7 +4,7 @@
  *  - los hechos históricos citados de lib/history.ts.
  * No genera texto libre: cada cifra se copia de esas fuentes, así que no puede inventar números.
  */
-import { CONCORDANCE, GLOSSARY, KEY_FACTS, SOURCES, TIMELINE, type Fact } from './history'
+import { CONCORDANCE, GLOSSARY, KEY_FACTS, ROJAS_ANSWERS, SOURCES, TIMELINE, type Fact } from './history.ts'
 import type { Candidate, Results } from './types'
 
 export interface Citation { n: number; source: string; locator: string; url: string | null }
@@ -67,23 +67,47 @@ export function answerLocally(question: string, results: Results, fichaId: strin
   const links: string[] = []
   let answer = ''
 
+  // término completo con límites de palabra: «q» no debe coincidir con «qué»
   const glossary = GLOSSARY.find((g) => {
-    const t = norm(g.term.split(' (')[0])
-    return q.includes(t) || (t === 'valor p' && /\bp\b|p-valor|valor-p/.test(q)) || (t === 'q (bh)' && q.includes('benjamini'))
+    const t = norm(g.term.split(' (')[0]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(^|[^a-z0-9])${t}([^a-z0-9]|$)`).test(q)
+      || (t === 'valor p' && /p-valor|valor-p|valores p/.test(q)) || (g.term.startsWith('q') && q.includes('benjamini'))
   })
 
-  if (has(q, 'que es un quipu', 'que es un khipu', 'que es el quipu', 'como se lee', 'nudo', 'leer un quipu', 'como funciona un quipu')) {
+  const knotless = has(q, 'sin nudo', 'no_knots', 'vale cero', 'es cero', 'cuenta como cero')
+  if (!knotless && has(q, 'que es un quipu', 'que es un khipu', 'que es el quipu', 'como se lee', 'nudo', 'leer un quipu', 'como funciona un quipu')) {
     answer = [b.fact(KEY_FACTS[0]), b.fact(KEY_FACTS[1]),
       `Por ejemplo, 400 se anuda como cuatro nudos simples en la fila de las centenas y nada en decenas ni unidades. ${b.cite(SOURCES.ascher.label, 'cap. 2')}`].join('\n\n')
   } else if (has(q, '1549', 'visita', 'chupaychu', 'chupacho', 'la gasca', 'historia', 'testimonio', 'contexto historico', 'murra')) {
     const t = TIMELINE.filter((e) => ['1542', '1549'].includes(e.year))
     answer = t.map((e) => `**${e.year} · ${e.title}.** ${b.fact(e.fact)}`).join('\n\n')
       + `\n\n${b.fact(KEY_FACTS[2])}`
-  } else if (has(q, 'cuerda 23', 'discrepan', 'diferencia entre fuentes', 'concordancia', 'cotejo', 'verific', 'fuente', 'oficial')) {
-    const diff = CONCORDANCE.filter((r) => r.rojas !== null && r.rojas !== r.ficha)
+  } else if (has(q, 'cuerda 23', 'cuerda 24', 'cargadores', 'virgenes', 'mujeres del inca', 'otros', 'discrepan', 'diferencia entre fuentes', 'concordancia', 'cotejo', 'verific', 'fuente', 'oficial', 'coinciden')) {
+    const rojasQA = SOURCES.rojasQA.label
+    const blocks = ['A1', 'B1', 'A2', 'B2', 'C1', 'C2'] as const
+    const sums = blocks.map((g) => `${g} = ${CONCORDANCE.filter((r) => r.group === g).reduce((a, r) => a + (r.ficha ?? 0), 0)}`).join(', ')
     answer = `Cotejamos la ficha oficial QU1001 cuerda por cuerda con la presentación de Rojas y la transcripción de Murra. ${b.cite(SOURCES.ficha.label, 'cords.csv')} ${b.cite(SOURCES.rojas.label, 'diap. 3-5')} ${b.cite(SOURCES.murra.label, 'pp. 79-82')}\n\n`
-      + diff.map((r) => `La cuerda ${r.cord} (${r.service.toLowerCase()}) vale ${r.ficha} en la ficha, pero ${r.rojas} en Rojas y ${r.murra.value} en Murra.`).join(' ')
-      + `\n\nEsa cuerda pertenece al grupo «otros» (cuerdas 22 a 24), que no forma parte de la firma (A + B) + C. Por eso no cambia ningún resultado. Las demás cuerdas coinciden.`
+      + `Las cuerdas de los cuatro bloques y del cierre coinciden en las tres fuentes (${sums}).\n\n`
+      + `En el grupo «otros» (cuerdas 22 a 24), Rojas y Murra dan 68 + 80 + 40. En la ficha, las dos cuerdas GG de 40 suman los 80 cargadores y la guarda de las mujeres del Inca no tiene cuerda, como respondió Alejo Rojas a los equipos ${b.cite(rojasQA, 'Local (otros)')}. Ese grupo no entra en la firma (A + B) + C.`
+  } else if (has(q, 'categoria', 'macrocategoria', 'serie de color', 'series de color', 'grupo cromatico', 'grupos cromaticos')) {
+    const qa = ROJAS_ANSWERS.find((x) => x.topic === 'Qué es un grupo')!
+    const six = ROJAS_ANSWERS.find((x) => x.topic === 'Las seis categorías locales')!
+    answer = `${qa.answer} ${b.cite(SOURCES.rojasQA.label, qa.topic)}\n\nLas seis categorías locales son: ${six.answer} ${b.cite(SOURCES.rojasQA.label, six.topic)}\n\n`
+      + `En la ficha QU1001 esas categorías coinciden con las series de color dentro de cada grupo: A₂ = 360 | 440 y B₂ = 240 | 180 | 40 | 120 ${b.cite(SOURCES.ficha.label, 'cords.csv')}. KnotZero muestra esa partición para cada candidato en la pestaña «Bloques y categorías», como diagnóstico.`
+  } else if (knotless || has(q, 'cuerda vacia', 'cuerdas vacias')) {
+    const z = results.zero_reading
+    const qa = ROJAS_ANSWERS.find((x) => x.topic === 'Cuerdas sin nudos')!
+    answer = `Hay dos reglas: las bases piden no contar como cero un campo vacío, y Alejo Rojas respondió que una cuerda sin nudos vale 0 ${b.cite(SOURCES.rojasQA.label, qa.topic)}.\n\n`
+      + `KnotZero las concilia con un dato físico de la edición Large: cómo termina la cuerda. Sin nudos y con el extremo intacto cuenta como 0; rota, cortada o deshilachada sigue siendo desconocida.`
+      + (z ? `\n\nEn el corpus hay ${z.counts.knotless_total} colgantes sin nudos: ${z.counts.intact_zero} con extremo intacto, ${z.counts.damaged_unknown} dañados y ${z.counts.no_termination_unknown} sin dato. Con esa lectura, ${z.top5_overlap} de los 5 primeros candidatos se mantienen en el top 5 ${b.engine('lectura sin nudos = 0')}.` : '')
+  } else if (has(q, 'orden mayor', 'orden de los grupos', 'nulo de grupos', 'mezcla de grupos', 'orden importa', 'grupos completos', 'orden de las cuerdas')) {
+    const qa = ROJAS_ANSWERS.find((x) => x.topic === 'El modelo nulo')!
+    answer = `${qa.answer} ${b.cite(SOURCES.rojasQA.label, qa.topic)}\n\n${qa.applied}`
+      + (current ? `\n\nPara ${current.quipu_id}: p de la mezcla de grupos ${fmtP(current.p_groups)} y q de la mezcla de cuerdas ${fmtP(current.q_cords)} ${b.engine(current.ficha_id)}.` : '')
+  } else if (has(q, 'sierra', 'costa', 'plan o ejecucion', 'planificacion', 'ejecucion')) {
+    const s1 = ROJAS_ANSWERS.find((x) => x.topic === 'Sierra y costa')!
+    const s2 = ROJAS_ANSWERS.find((x) => x.topic === 'Plan o ejecución')!
+    answer = `${s1.answer} ${b.cite(SOURCES.rojasQA.label, s1.topic)}\n\n${s2.answer} ${b.cite(SOURCES.rojasQA.label, s2.topic)}\n\nPor eso los intervalos de comparación incluyen el plan (2000 / 2000) y la ejecución registrada (2000 / 1880).`
   } else if (!(named || has(q, 'se parece', 'esta ficha', 'este quipu')) && has(q, 'modelo', 'firma', 'rojas', 'bloque', '2000', '1880', 'huanuco')) {
     answer = `El modelo de Alejo Rojas lee el testimonio de 1549 como dos bloques con la misma arquitectura ${b.cite(SOURCES.rojas.label, 'diap. 5 y 7')}:\n\n`
       + `• Servicios estatales: (${ref.A1} + ${ref.B1}) + ${ref.C1} = ${ref.block_state}\n• Servicios locales: (${ref.A2} + ${ref.B2}) + ${ref.C2} = ${ref.block_local}\n\n`
@@ -116,7 +140,7 @@ export function answerLocally(question: string, results: Results, fichaId: strin
   } else if (glossary) {
     answer = `**${glossary.term}.** ${glossary.plain}`
   } else {
-    answer = 'Puedo responder con datos verificados sobre: qué es un quipu y cómo se leen sus nudos; la visita de 1549 a los chupaychu; el modelo de dos bloques de Rojas; el ranking de candidatos; y, para cada ficha, por qué se parece, si puede ser casualidad y qué datos faltan. Prueba también con un código, por ejemplo «QU0477».'
+    answer = 'Puedo responder con datos verificados sobre: qué es un quipu y cómo se leen sus nudos; la visita de 1549 a los chupaychu; el modelo de dos bloques de Rojas, sus categorías y el cotejo de fuentes; las cuerdas sin nudos; el ranking de candidatos; y, para cada ficha, por qué se parece, si puede ser casualidad y qué datos faltan. Prueba también con un código, por ejemplo «QU0477».'
     trace.push('sin coincidencia de tema: se ofrecen temas disponibles')
   }
 
@@ -127,5 +151,5 @@ export function answerLocally(question: string, results: Results, fichaId: strin
 export function suggestionsFor(fichaId: string | null, results: Results): string[] {
   const c = results.candidates.find((x) => x.ficha_id === fichaId)
   if (c) return [`¿Por qué ${c.quipu_id} se parece a Huánuco?`, '¿Qué tan probable es que sea casualidad?', '¿Qué datos faltan y cómo afectan?']
-  return ['¿Qué es un quipu y cómo se lee?', '¿Qué pasó en la visita de 1549?', '¿Cuáles son los cinco mejores candidatos?', '¿Las fuentes coinciden entre sí?']
+  return ['¿Qué es un quipu y cómo se lee?', '¿Qué pasó en la visita de 1549?', '¿Cuáles son los cinco mejores candidatos?', '¿Las fuentes coinciden entre sí?', '¿Una cuerda sin nudos vale cero?', '¿Qué son las categorías?']
 }

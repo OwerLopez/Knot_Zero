@@ -54,7 +54,9 @@ real o coincidencia.
 * **Calibración:** en 355 fichas reales barajadas, la fracción con p ≤ 0.05 es 4.2% (nominal 5 %); con p ≤ 0.01 es 1.1%.
 * **Cotejo por nudos:** 83 de 85 posiciones de las ventanas del top 5 tienen valor verificado con los nudos aceptados en Large.
 * **Contraste con la mezcla de cuerdas:** por azar esperaríamos ~18.6 fichas con p ≤ 0.05; observamos **72**; 24 sobreviven la corrección BH (q ≤ 0.10).
-* Estados: Compatible fuerte 3, Compatible 10, Parecido, no significativo 33, No compatible 325, No evaluable 216.
+* **Regla de estado:** compatible = puntaje ≥ 0.60, q de cuerdas ≤ 0.10 **y** p de grupos ≤ 0.05 (el orden mayor también debe ser improbable por azar); fuerte = además puntaje ≥ 0.75 y especificidad ≥ 90 % frente a 300 señuelos.
+* Estados: Compatible fuerte 3, Compatible 7, Parecido, no significativo 36, No compatible 325, No evaluable 216.
+* **Lectura «sin nudos = 0»** (A. Rojas; extremo intacto = 0, roto o sin dato = desconocido): 7693 de 11963 colgantes sin nudos pasan a 0; evaluables 371 → 398; se mantienen 4 de 5 en el top 5 (QU0477 #1→#1, QU0226 #2→#2, QU0487 #3→#3, QU0161 #4→#4, QU0212 #5→#14).
 * **Misma regla, corpus real vs barajado (puntaje ≥ 0.60):** 46 fichas en el corpus real; en 4999 corpus barajados, media 14.22 y máximo 24 (p = 0.0002).
 * **Misma regla, corpus real vs barajado (puntaje ≥ 0.75):** 7 fichas en el corpus real; en 4999 corpus barajados, media 1.93 y máximo 7 (p = 0.0004).
 
@@ -99,16 +101,30 @@ Huánuco (referencia): (800 + 700) + 500 · (800 + 580) + 500. `≥` = suma con 
 Además: **Pregúntale al quipu**, un chat flotante (abajo a la izquierda o `Ctrl + K`) con RAG correctivo
 en Gemini, historial de conversación, citas enlazadas y guardia numérica; sin API responde con un
 **motor local determinista** que sólo copia cifras de los resultados publicados y hechos citados
-(funciona también en el despliegue estático). Y **Quipu Vision** (lectura de cuerdas y colores desde
-la foto de la réplica).
+(funciona también en el despliegue estático). El explorador usa paneles laterales desplegables
+(evidencia, bloques y categorías, gemelo medido, barajar, lectura y PDF) para ver todo sin desplazarse.
 
 ### Fuentes verificables
 
 La vista **Fuentes y cotejo** muestra la huella SHA-256 de cada archivo oficial (Medium, Large, ficha
 QU1001, presentación de Rojas, Murra 1983), una línea de tiempo con página citada y el cotejo de la
-ficha QU1001 cuerda por cuerda frente a Rojas y Murra. El cotejo encontró **una discrepancia**: la
-cuerda 23 (cargadores del tambo) vale 40 en la ficha oficial y 80 en Rojas (diap. 5) y Murra (1983: 81).
-Pertenece al grupo «otros», fuera de la firma (A + B) + C, así que no altera ningún resultado.
+ficha QU1001 cuerda por cuerda frente a Rojas y Murra, con la categoría de cada cuerda. Las cuerdas de
+los cuatro bloques y del cierre coinciden en las tres fuentes. En el grupo «otros» (cuerdas 22 a 24)
+Rojas y Murra dan 68 + 80 + 40: en la ficha, las dos cuerdas GG de 40 suman los 80 cargadores y la guarda
+de las mujeres del Inca no tiene cuerda, como confirmó Alejo Rojas a los equipos.
+
+### Respuestas del autor del modelo
+
+Las respuestas de Alejo Rojas a los equipos (canal oficial, nov. 2026) se aplican así:
+
+| Respuesta | Cómo lo aplica KnotZero |
+|---|---|
+| El color es local; orden, nudos y servicios son estándar. | El color pesa 10 % y se compara hasta un reetiquetado; el orden es la base de la búsqueda y de los nulos. |
+| Los grupos mandan sobre el color; se compara por categorías y macrocategorías. | Ventanas sobre grupos registrados (macrocategorías) y categorías = series de color dentro de cada grupo; en QU1001 reproducen las seis categorías locales (360 \| 440 y 240 \| 180 \| 40 \| 120). |
+| El orden mayor es más determinante. | Compatible exige q de cuerdas ≤ 0.10 **y** p de grupos ≤ 0.05. |
+| Un fragmento sin cierres también cuenta. | Las ventanas sin par C se evalúan con los componentes de bloque. |
+| Sin nudos = 0. | Las bases dicen que un vacío no es cero: se publica una lectura de sensibilidad donde una cuerda sin nudos con extremo intacto (edición Large) vale 0. |
+| La mayoría del corpus son quipus de ejecución costeños. | Los intervalos incluyen el plan (2000/2000) y la ejecución (2000/1880). |
 
 ### Quipu2Vec: qué tan bien aprendió
 
@@ -276,7 +292,7 @@ docs/              método · uso del corpus · referencias · guion del pitch
   ficha; el bloque de resultados de este README se **genera** desde `artifacts/results.json`.
 * **Contratos de datos.** Pandera valida la capa gold; posiciones contiguas, `n_known ≤ n_cords` y
   `value IS NULL ⇔ NOT value_known`.
-* **Pruebas (33).** Unitarias (firma, invariancia de escala, ausente ≠ 0, p-valores nunca nulos, BH,
+* **Pruebas (37).** Unitarias (firma, invariancia de escala, ausente ≠ 0, p-valores nunca nulos, BH,
   guardia numérica, visión) y **de integridad sobre los datos reales**: reproducen el ejemplo
   oficial KH0002 de la guía (31 cuerdas, cuerdas T #7 y #14, valores 39 → 2 y 1, espaciados 0 / 6,5 /
   0 / 40 cm), la ficha de Huánuco (800/700/800/580/148/500/500 y subsidiarias 10 y 20) y

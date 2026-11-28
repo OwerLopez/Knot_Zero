@@ -41,18 +41,25 @@ class RunConfig:
     strong_score: float = 0.75
     compatible_score: float = 0.60
     q_threshold: float = 0.10
+    # «El orden mayor es más determinante» (A. Rojas, 28-nov-2026): el orden de los grupos
+    # completos también debe ser improbable por azar. Con 4-8 grupos por ficha el nulo de grupos
+    # tiene poca resolución y ningún q de grupos sobrevive BH; por eso se exige su p sin corregir,
+    # en conjunción con el q (corregido) del nulo de cuerdas: la regla conjunta es más estricta.
+    p_groups_threshold: float = 0.05
     specificity_threshold: float = 0.90
     seed: int = 20261128
     params: ScoringParams = ScoringParams()
 
 
-def classify(score: float, q_cords: float, spec: float | None, cfg: RunConfig) -> str:
+def classify(score: float, q_cords: float, p_groups: float, spec: float | None, cfg: RunConfig) -> str:
     """Estado de una ficha EVALUABLE (las no evaluables se listan aparte, sin p-valor).
 
-    compatible_fuerte: parecida (puntaje), no explicable por azar (q del nulo de cuerdas) y
-                       ESPECÍFICA de Huánuco (supera a ≥ 90 % de los motivos señuelo).
+    significativa: q del nulo de cuerdas ≤ 0.10 Y p del nulo de grupos ≤ 0.05 (el orden de las
+                   cuerdas y el orden mayor de los grupos son improbables por azar).
+    compatible_fuerte: parecida (puntaje), significativa y ESPECÍFICA de Huánuco (supera a
+                       ≥ 90 % de los motivos señuelo).
     """
-    significant = q_cords <= cfg.q_threshold
+    significant = q_cords <= cfg.q_threshold and p_groups <= cfg.p_groups_threshold
     specific = spec is not None and spec >= cfg.specificity_threshold
     if score >= cfg.strong_score and significant and specific:
         return "compatible_fuerte"
@@ -156,7 +163,7 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
                 "p_groups": float(pg), "q_groups": float(qg),
                 "stability_top5": stab.get(f.ficha_id, 0.0),
                 "specificity": spec.get(f.ficha_id),
-                "status": classify(hit["score"], qc, (spec.get(f.ficha_id) or {}).get("specificity"), cfg),
+                "status": classify(hit["score"], qc, pg, (spec.get(f.ficha_id) or {}).get("specificity"), cfg),
                 "color_structure": structure_similarity(f, hit, ref, ref_hit),
                 "order_quality": {"repeats": int(f.meta.get("order_repeats") or 0),
                                   "gaps": int(f.meta.get("order_gaps") or 0)},
@@ -180,6 +187,14 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
          "n_groups": f.k, "reason": f"ninguna ventana con completitud ≥ {cfg.params.min_completeness:.0%}"}
         for f in ineligible
     ]
+
+    zero = None
+    large = PATHS.raw / "open_quipu/large/quipus.sqlite"
+    if large.exists():
+        from knotzero.core.zero_reading import knotless_terminations, sensitivity
+        zero = sensitivity(engine, scanned, candidates, knotless_terminations(large), classify, cfg)
+        log.info("lectura «sin nudos = 0»: %d evaluables, top-5 compartido %d/5",
+                 zero["evaluable_zero"], zero["top5_overlap"])
 
     ref_nc = cord_permutation_null(engine, ref, cfg.n_perm, cfg.seed)
     ref_ng = group_permutation_null(engine, ref, cfg.n_perm_groups, cfg.seed)
@@ -236,6 +251,7 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
             "power_analysis": power,
         },
         "candidates": candidates,
+        "zero_reading": zero,
         "not_evaluable": not_eval,
         "colors": codec.vocabulary,
         "reference_groups": ref_groups,
@@ -314,3 +330,34 @@ def _export_web(results: dict, nulls: dict, candidates: list) -> None:
     summary["candidates"] = candidates
     (web / "results.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
     (web / "nulls.json").write_text(json.dumps(nulls, ensure_ascii=False), encoding="utf-8")
+    sync_galaxy_status(web / "galaxy.json", candidates)
+
+
+def sync_galaxy_status(path: Path, candidates: list) -> int:
+    """Actualiza estado, puntaje y puesto de cada punto de la galaxia Quipu2Vec con esta corrida.
+
+    Los embeddings no dependen del ranking: si cambia la regla de clasificación basta con
+    sincronizar las etiquetas, sin reentrenar. Devuelve cuántos puntos cambiaron.
+    """
+    if not path.exists():
+        return 0
+    galaxy = json.loads(path.read_text(encoding="utf-8"))
+    by_id = {c["ficha_id"]: c for c in candidates}
+    changed = 0
+    for pt in galaxy["points"]:
+        c = by_id.get(pt["ficha_id"])
+        new = ((c["status"], c["score"], c["rank"]) if c else
+               ("referencia" if pt["status"] == "referencia" else "no_evaluable", None, None))
+        if (pt["status"], pt["score"], pt["rank"]) != new:
+            pt["status"], pt["score"], pt["rank"] = new
+            changed += 1
+    for n in galaxy.get("neighbors_of_reference", []):
+        c = by_id.get(n["ficha_id"])
+        n["rank"] = c["rank"] if c else None
+    agreement = galaxy.get("meta", {}).get("agreement_with_quipublast")
+    if agreement:  # el solapamiento depende de los puestos: se recalcula con esta corrida
+        near = sorted((pt for pt in galaxy["points"] if pt["status"] != "referencia"),
+                      key=lambda pt: -pt["sim_ref"])[:25]
+        agreement["top25_overlap"] = sum(1 for pt in near if pt["rank"] is not None and pt["rank"] <= 25)
+    path.write_text(json.dumps(galaxy, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    return changed

@@ -125,6 +125,7 @@ export interface Results {
   candidates: Candidate[]
   reference_groups: [number, number][]
   corpus_null?: Record<string, CorpusNull>
+  zero_reading?: ZeroReading | null
   not_evaluable: { ficha_id: string; quipu_id: string; okr_id: string | null; n_pendants: number; n_groups: number; reason: string }[]
 }
 
@@ -152,4 +153,20 @@ export interface AscherColor {
   code: string
   description: string
   hex: string
+}
+
+export interface ZeroReading {
+  rule: string
+  n_perm: number
+  counts: { knotless_total: number; intact_zero: number; damaged_unknown: number; no_termination_unknown: number; by_termination: Record<string, number> }
+  evaluable_official: number
+  evaluable_zero: number
+  top5_overlap: number
+  official_top5: { ficha_id: string; quipu_id: string; official_rank: number; zero_rank: number | null; official_score: number; zero_score: number | null }[]
+  top10: {
+    rank: number; ficha_id: string; quipu_id: string; okr_id: string | null; provenance: string | null; score: number; completeness: number
+    p_cords: number; q_cords: number; p_groups: number; status: Status; converted_cords: number
+    sums: Record<'A1' | 'B1' | 'A2' | 'B2' | 'C1' | 'C2', number | null>; official_rank: number | null; official_score: number | null
+  }[]
+  status_counts: Partial<Record<Status, number>>
 }

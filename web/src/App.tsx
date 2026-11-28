@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from
 import QuipuScene from './components/QuipuScene'
 const Galaxy = lazy(() => import('./components/Galaxy'))
 import ChatDock, { KhipuMark } from './components/ChatDock'
-const Vision = lazy(() => import('./components/Vision'))
+import ErrorBoundary from './components/ErrorBoundary'
 import Home from './components/Home'
 import QuipuDiagram from './components/QuipuDiagram'
 import { CorpusNullChart } from './components/Charts'
@@ -13,6 +13,8 @@ import { loadFichaCords, REFERENCE_ID } from './lib/corpus'
 import type { Candidate, FichaPayload, Hit, NullSummary, Results, Status } from './lib/types'
 
 import Alignment from './components/Alignment'
+import ZeroReading from './components/ZeroReading'
+import { ROJAS_ANSWERS } from './lib/history'
 import { webGLAvailable } from './lib/webgl'
 import { ruleFromResults, rolePositions, type Role } from './lib/engine'
 import './research.css'
@@ -31,7 +33,7 @@ const REF = REFERENCE_ID
 const views = {
   inicio: 'Inicio', explorar: 'Explorar fichas', ranking: 'Los mejores candidatos', validacion: '¿Es casualidad?',
   historia: 'Recorrido 1549', mapa: 'Mapa', muro: 'Muro del corpus', hipotesis: 'Diseña tu hipótesis',
-  galaxia: 'Galaxia IA', vision: 'Visión', metodo: 'Método', fuentes: 'Fuentes y cotejo',
+  galaxia: 'Galaxia IA', metodo: 'Método', fuentes: 'Fuentes y cotejo',
 } as const
 type View = keyof typeof views | 'evidencia'
 type ViewId = keyof typeof views
@@ -39,9 +41,8 @@ type ViewId = keyof typeof views
 const NAV: { label: string; views: ViewId[]; color: string }[] = [
   { label: 'Inicio', views: ['inicio'], color: '#cbb58f' },
   { label: 'Explorar', views: ['explorar'], color: '#d9a441' },
-  { label: 'Resultados', views: ['ranking', 'validacion', 'hipotesis'], color: '#5d9fd6' },
+  { label: 'Resultados', views: ['ranking', 'validacion', 'hipotesis', 'galaxia'], color: '#5d9fd6' },
   { label: 'Historia', views: ['historia', 'mapa', 'muro', 'fuentes'], color: '#c98a5a' },
-  { label: 'IA', views: ['galaxia', 'vision'], color: '#4fb39a' },
   { label: 'Método', views: ['metodo'], color: '#a99674' },
 ]
 
@@ -89,6 +90,8 @@ export default function App() {
     Promise.all([loadResults(), loadNulls(), loadColors()])
       .then(([r, n, c]) => {
         setResults(r)
+        // la app cargó bien: si un trozo vuelve a faltar en el futuro, se permite otra recarga
+        setTimeout(() => sessionStorage.removeItem('knotzero.chunk-reload'), 8000)
         setNulls(n)
         setColorMap(buildColorMap(c))
       })
@@ -129,7 +132,7 @@ export default function App() {
           )}
         </nav>
       </header>
-      <main><Suspense fallback={<div className="center" role="status">Abriendo la vista…</div>}>
+      <main><ErrorBoundary resetKey={view + selected}><Suspense fallback={<div className="center" role="status">Abriendo la vista…</div>}>
         {view === 'inicio' && <Home results={results} colorMap={colorMap} onExplore={select} onGo={navigate} />}
         {view === 'explorar' && (
           <Explorer key={selected} results={results} nulls={nulls} colorMap={colorMap} selected={selected} onSelect={select} onPrint={() => navigate('evidencia', selected)} />
@@ -137,8 +140,7 @@ export default function App() {
         {view === 'ranking' && <Ranking results={results} onSelect={select} />}
         {view === 'validacion' && <Validation results={results} nulls={nulls} onSelect={select} />}
         {view === 'galaxia' && <Galaxy onSelect={select} />}
-        {view === 'vision' && <Vision colorMap={colorMap} />}
-        {view === 'metodo' && <Method results={results} />}
+        {view === 'metodo' && <Method results={results} onGo={navigate} />}
         {view === 'hipotesis' && <Hypothesis results={results} onSelect={select} />}
         {view === 'mapa' && <Tawantinsuyu results={results} onSelect={select} />}
         {view === 'muro' && <CorpusWall results={results} colors={colorMap} onSelect={select} />}
@@ -147,7 +149,7 @@ export default function App() {
         {view === 'evidencia' && (selectedCandidate
           ? <PrintableEvidence candidate={selectedCandidate} results={results} nulls={nulls[selected]} onBack={() => select(selected)} />
           : <p role="alert">La ficha carece de un resultado evaluable.</p>)}
-      </Suspense></main>
+      </Suspense></ErrorBoundary></main>
       <footer>
         <span>Datos: Open Quipu (MIT), basado en Open Khipu Repository 2.1.0.</span>
         <span>Modelo etnohistórico: Alejo Rojas. Contexto: Murra (1983).</span>
@@ -198,42 +200,77 @@ function Explorer({
     return { cords: ficha.cords.slice(a, b + 1), offset: a, focused: true }
   }, [ficha, hit, full])
   const list = results.candidates.slice(0, 25)
+  const [listOpen, setListOpen] = useState(true)
+  const [panel, setPanel] = useState<PanelTab>('evidencia')
+  const [panelOpen, setPanelOpen] = useState(true)
+  const [wide, setWide] = useState(false)
+  const label = cand ? `${cand.quipu_id} · ${cand.okr_id ?? ''}` : 'Huánuco QU1001'
+  const tabs: { id: PanelTab; label: string; show: boolean; wide: boolean }[] = [
+    { id: 'evidencia', label: 'Evidencia', show: !!hit, wide: false },
+    { id: 'bloques', label: 'Bloques y categorías', show: !!cand, wide: true },
+    { id: 'medido', label: 'Gemelo medido', show: selected !== REF, wide: true },
+    { id: 'barajar', label: 'Barajar', show: !!(ficha && hit), wide: true },
+    { id: 'lectura', label: 'Lectura y PDF', show: !!cand, wide: false },
+  ]
+  const visible = tabs.filter((t) => t.show)
+  const active = visible.find((t) => t.id === panel) ?? visible[0]
+  const openTab = (t: PanelTab) => {
+    const w = tabs.find((x) => x.id === t)?.wide ?? false
+    setPanel(t); setPanelOpen(true); setWide(w)
+    if (w) setListOpen(false)
+  }
 
   return (
-    <div className="explorer">
-      <aside className="list">
-        <button className={`item ref ${selected === REF ? 'sel' : ''}`} onClick={() => onSelect(REF)}>
-          <b>QU1001</b> Huánuco (referencia)
-          <small>control positivo · puntaje 1.00</small>
-        </button>
-        {list.map((c) => (
-          <button key={c.ficha_id} className={`item ${selected === c.ficha_id ? 'sel' : ''}`} onClick={() => onSelect(c.ficha_id)}>
-            <span className="rank">#{c.rank}</span>
-            <b>{c.quipu_id}</b> {c.okr_id}
-            <small>
-              <i className={`dot ${c.status}`} /> {c.score.toFixed(2)} · E {c.e_value.toFixed(2)} · {c.provenance ?? 'procedencia desconocida'}
-            </small>
-          </button>
-        ))}
+    <div className={`explorer drawers ${listOpen ? '' : 'list-closed'} ${panelOpen ? (wide ? 'panel-wide' : '') : 'panel-closed'}`}>
+      <aside className="drawer drawer-left" aria-label="Fichas">
+        <div className="drawer-head">
+          {listOpen && <h2>Fichas</h2>}
+          <button className="drawer-toggle" onClick={() => setListOpen((o) => !o)} aria-expanded={listOpen}
+            title={listOpen ? 'Plegar la lista' : 'Mostrar la lista de fichas'}>{listOpen ? '‹' : '›'}</button>
+        </div>
+        {listOpen ? (
+          <div className="list">
+            <button className={`item ref ${selected === REF ? 'sel' : ''}`} onClick={() => onSelect(REF)}>
+              <b>QU1001</b> Huánuco (referencia)
+              <small>control positivo · puntaje 1.00</small>
+            </button>
+            {list.map((c) => (
+              <button key={c.ficha_id} className={`item ${selected === c.ficha_id ? 'sel' : ''}`} onClick={() => onSelect(c.ficha_id)}>
+                <span className="rank">#{c.rank}</span>
+                <b>{c.quipu_id}</b> {c.okr_id}
+                <small>
+                  <i className={`dot ${c.status}`} /> {c.score.toFixed(2)} · {STATUS_LABEL[c.status].toLowerCase()} · {c.provenance ?? 'procedencia desconocida'}
+                </small>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button className="drawer-rail" onClick={() => setListOpen(true)}>Fichas · {selected.replace('#1', '')}</button>
+        )}
       </aside>
       <section className="stage">
-        {ficha && view ? (
-          <>
-            {mode === '3d' ? (
-              <QuipuScene cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
-            ) : (
-              <QuipuDiagram cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
-            )}
-            <div className="mode-toggle">
-              {canRender && <button className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>Esquema 3D</button>}
-              <button className={mode === '2d' ? 'on' : ''} onClick={() => setMode('2d')}>Diagrama de ficha</button>
+        {ficha && view && (
+          <div className="stage-bar">
+            <div className="seg-toggle" role="group" aria-label="Tipo de vista">
+              {canRender && <button className={mode === '3d' ? 'on' : ''} aria-pressed={mode === '3d'} onClick={() => setMode('3d')}>Esquema 3D</button>}
+              <button className={mode === '2d' ? 'on' : ''} aria-pressed={mode === '2d'} onClick={() => setMode('2d')}>Diagrama de ficha</button>
             </div>
+            <span className="muted small">
+              {view.focused ? `Cuerdas ${view.offset + 1}–${view.offset + view.cords.length} de ${ficha.cords.length}, alrededor de la coincidencia` : `${ficha.cords.length} cuerdas`}
+            </span>
             {(view.focused || full) && (
-              <button className="focus-toggle" onClick={() => setFull((f) => !f)}>
-                {full ? 'Enfocar la coincidencia' : `Ver ficha completa (${ficha.cords.length} cuerdas)`}
+              <button className="stage-link" onClick={() => setFull((f) => !f)}>
+                {full ? 'Enfocar la coincidencia' : 'Ver ficha completa'}
               </button>
             )}
-          </>
+          </div>
+        )}
+        {ficha && view ? (
+          mode === '3d' ? (
+            <QuipuScene cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
+          ) : (
+            <QuipuDiagram cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
+          )
         ) : (
           <div className="scene center">
             {loadError ? `No se pudo leer la fuente oficial: ${loadError}` : 'Leyendo cuerdas desde Open Quipu…'}
@@ -247,22 +284,54 @@ function Explorer({
           <span><i style={{ background: '#5f8fb4' }} />subsidiaria</span>
         </div>
       </section>
-      <aside className="panel">
-        {hit && <HitPanel hit={hit} cand={cand} nulls={nulls[selected]} isRef={selected === REF} />}
-        <button className="ask-here" onClick={() => window.dispatchEvent(new CustomEvent('knotzero:ask', { detail: '' }))}>
-          <KhipuMark size={24} />
-          <span>Pregúntale al quipu sobre esta ficha<br /><small className="muted">Respuestas con citas y cifras comprobadas</small></span>
-        </button>
+      <aside className="drawer drawer-right" aria-label="Análisis de la ficha">
+        <div className="drawer-head">
+          <button className="drawer-toggle" onClick={() => setPanelOpen((o) => !o)} aria-expanded={panelOpen}
+            title={panelOpen ? 'Plegar el panel' : 'Mostrar el panel de análisis'}>{panelOpen ? '›' : '‹'}</button>
+          {panelOpen && (
+            <>
+              <h2>{label}</h2>
+              <button className="drawer-toggle" onClick={() => setWide((w) => !w)} aria-pressed={wide} title={wide ? 'Reducir el panel' : 'Ampliar el panel'}>{wide ? '⇥' : '⇤'}</button>
+            </>
+          )}
+        </div>
+        {panelOpen ? (
+          <>
+            <div className="drawer-tabs" role="tablist" aria-label="Secciones del análisis">
+              {visible.map((t) => (
+                <button key={t.id} role="tab" aria-selected={active?.id === t.id} onClick={() => openTab(t.id)}>{t.label}</button>
+              ))}
+            </div>
+            <div className="drawer-body" role="tabpanel">
+              {active?.id === 'evidencia' && hit && (
+                <>
+                  <HitPanel hit={hit} cand={cand} nulls={nulls[selected]} isRef={selected === REF} />
+                  <button className="ask-here" onClick={() => window.dispatchEvent(new CustomEvent('knotzero:ask', { detail: '' }))}>
+                    <KhipuMark size={24} />
+                    <span>Pregúntale al quipu sobre esta ficha<br /><small className="muted">Respuestas con citas y cifras comprobadas</small></span>
+                  </button>
+                </>
+              )}
+              {active?.id === 'bloques' && cand && (
+                <Alignment reference={results.controls.positive_reference.hit} candidate={cand.hit} label={label}
+                  candidateCords={ficha?.cords} refGroups={results.reference_groups} colors={colorMap} />
+              )}
+              {active?.id === 'medido' && <Measured fichaId={selected} colors={colorMap} />}
+              {active?.id === 'barajar' && ficha && hit && <ShuffleLab cords={ficha.cords} rule={rule} colors={colorMap} />}
+              {active?.id === 'lectura' && cand && <Reading candidate={cand} onPrint={onPrint} />}
+            </div>
+          </>
+        ) : (
+          <div className="drawer-rail-tabs">
+            {visible.map((t) => <button key={t.id} className="drawer-rail" onClick={() => openTab(t.id)}>{t.label}</button>)}
+          </div>
+        )}
       </aside>
-      <div className="explorer-research">
-        {cand && <Alignment reference={results.controls.positive_reference.hit} candidate={cand.hit} label={cand.quipu_id + ' · ' + (cand.okr_id ?? '')} />}
-        <Measured fichaId={selected} colors={colorMap} />
-        {ficha && hit && <ShuffleLab cords={ficha.cords} rule={rule} colors={colorMap} />}
-        {cand && <Reading candidate={cand} onPrint={onPrint} />}
-      </div>
     </div>
   )
 }
+
+type PanelTab = 'evidencia' | 'bloques' | 'medido' | 'barajar' | 'lectura'
 
 function HitPanel({
   hit, cand, nulls, isRef,
@@ -353,7 +422,9 @@ function Ranking({ results, onSelect }: { results: Results; onSelect: (id: strin
     <div className="page">
       <h2>Ranking de candidatos</h2>
       <p className="muted">
-        Orden por estado, puntaje ajustado y p de cuerdas. El estado fuerte usa el nulo de cuerdas y la prueba de especificidad. El nulo de grupos se informa por separado.
+        Orden por estado, puntaje y p de cuerdas. Una ficha es compatible si su puntaje es ≥ 0,60 y el azar rara vez explica su orden:
+        q de la mezcla de cuerdas ≤ 0,10 y p de la mezcla de grupos ≤ 0,05 (el orden mayor también cuenta). Es compatible fuerte si
+        además su puntaje es ≥ 0,75 y supera al menos al 90 % de 300 estructuras señuelo del corpus.
       </p>
       <label>Buscar por QU, KH, procedencia o colección <input className="finder" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(40) }} /></label>
       {c5 && c6 && !search && (
@@ -463,6 +534,7 @@ function Validation({
           </table>
         </>
       )}
+      <ZeroReading results={results} onSelect={onSelect} />
       <h3>Top 5: orden real vs. mezclas</h3>
       <div className="grid2">
         {top.map((t) =>
@@ -477,30 +549,55 @@ function Validation({
   )
 }
 
-function Method({ results }: { results: Results }) {
+function Method({ results, onGo }: { results: Results; onGo: (v: View) => void }) {
   const ref = results.motif.reference
+  const cfg = results.meta.config as { n_perm?: number; n_perm_groups?: number; p_groups_threshold?: number; params?: Record<string, number> }
+  const w = cfg.params ?? {}
+  const pct = (x?: number) => (x === undefined ? '—' : `${Math.round(x * 100)} %`)
   return (
-    <div className="page prose">
+    <div className="page prose method">
       <h2>Método</h2>
       <p>
-        <b>QuipuBLAST</b> traslada a los quipus la lógica de búsqueda local de la bioinformática: la consulta es la firma
-        de Huánuco, derivada automáticamente de la ficha QU1001, y la base de datos son las fichas del corpus Open Quipu.
+        <b>QuipuBLAST</b> traslada a los quipus la búsqueda local de la bioinformática: la consulta es la firma de Huánuco, derivada
+        de la ficha oficial QU1001, y la base de datos son las fichas del corpus Open Quipu. Responde la pregunta principal del reto
+        (nivel 2: los cinco quipus que mejor representan el género del modelo y su evidencia) y también los niveles 1 y 3.
       </p>
+      <h3>1. La firma</h3>
       <p>
-        Firma de referencia: bloque estatal ({ref.A1} + {ref.B1}) + {ref.C1} = {ref.block_state}; bloque local ({ref.A2} +{' '}
-        {ref.B2}) + {ref.C2} = {ref.block_local}. Se compara en proporciones (invariante a escala), con intervalos que
-        incluyen la hipótesis (2000/2000) y el registro real (2000/1880).
+        Bloque estatal ({ref.A1} + {ref.B1}) + {ref.C1} = {ref.block_state}; bloque local ({ref.A2} + {ref.B2}) + {ref.C2} = {ref.block_local}.
+        Se compara en proporciones, porque un quipu de otra provincia podía contar decenas o miles. Los intervalos incluyen el plan
+        (2 000 / 2 000) y la ejecución registrada (2 000 / 1 880).
       </p>
+      <h3>2. La búsqueda</h3>
       <ol>
-        <li>Ventanas de 4 grupos contiguos A₁ B₁ A₂ B₂ + par de cuerdas C₁ C₂ en las 16 posiciones siguientes.</li>
-        <li>Siete componentes ponderados: balance, proporción A/(A+B), A₂=A₁, proporción de C, C₂=C₁, eco de color y subsidiarias.</li>
-        <li>Puntaje × completitud × resolución: los vacíos nunca son ceros y las sumas pequeñas pesan menos.</li>
-        <li>Modelos nulos con {results.corpus.n_perm_cords ?? results.controls.positive_reference.null_cords.n_perm} mezclas de cuerdas y {results.corpus.n_perm_groups ?? results.controls.positive_reference.null_groups.n_perm} mezclas de grupos. Se publican p, q de Benjamini–Hochberg y E-values del corpus.</li>
-        <li>Controles: positivo (QU1001), gemelos sintéticos (potencia), falsos positivos y estabilidad del ranking.</li>
+        <li>Ventanas de cuatro grupos registrados contiguos A₁ B₁ A₂ B₂ (las macrocategorías). El grupo manda sobre el color.</li>
+        <li>Par de cierre C₁ C₂ en las 16 posiciones siguientes. Si no existe, la ventana se evalúa sin él (un fragmento también cuenta).</li>
+        <li>Siete componentes con pesos públicos: balance de bloques {pct(w.w_balance)}, proporción A/(A+B) {pct(w.w_head_share)}, A₂ = A₁ {pct(w.w_head_equality)},
+          proporción del cierre {pct(w.w_c_ratio)}, C₂ = C₁ {pct(w.w_c_equality)}, eco de color {pct(w.w_color_echo)} y subsidiarias {pct(w.w_subsidiaries)}.
+          El color pesa poco porque es propio de cada localidad.</li>
+        <li>Puntaje × completitud × resolución: un valor ausente nunca se cuenta como cero y las sumas pequeñas pesan menos.</li>
+        <li>Dentro de cada bloque, las series de color forman las categorías; se muestran como diagnóstico (en Huánuco reproducen las seis categorías locales).</li>
       </ol>
+      <h3>3. La prueba de azar</h3>
+      <p>
+        Para cada ficha se barajan sus cuerdas {cfg.n_perm ?? '—'} veces y sus grupos {cfg.n_perm_groups ?? '—'} veces, conservando juntas las
+        características de cada cuerda, y se aplica la misma regla al orden real y a cada mezcla. Una ficha es <b>compatible</b> si su
+        puntaje es ≥ 0,60, el q de cuerdas (corregido por Benjamini-Hochberg) es ≤ 0,10 y el p de grupos es ≤ {cfg.p_groups_threshold ?? 0.05}: el orden
+        de las cuerdas y el orden mayor de los grupos son improbables por azar. Es <b>compatible fuerte</b> si además su puntaje es ≥ 0,75
+        y supera al 90 % de 300 estructuras señuelo.
+      </p>
+      <h3>4. Controles</h3>
+      <p>
+        Control positivo con QU1001, gemelos sintéticos escondidos en fichas reales (potencia), tasa de alarmas en fichas barajadas
+        (calibración), estabilidad del ranking con pesos perturbados, el corpus completo barajado y la lectura alternativa «sin nudos = 0».
+      </p>
+      <h3>5. Respuestas del autor del modelo</h3>
+      <ul>
+        {ROJAS_ANSWERS.slice(0, 7).map((a) => <li key={a.topic}><b>{a.topic}.</b> {a.answer} <span className="muted">{a.applied}</span></li>)}
+      </ul>
+      <p><button className="linkish" onClick={() => onGo('fuentes')}>Ver todas las respuestas, el cotejo de la ficha y las fuentes</button></p>
       <p className="muted">
-        Una coincidencia es evidencia de una estructura compatible, no una traducción del quipu ni una prueba de que
-        registraba lo mismo. Código, datos derivados y referencias en el repositorio.
+        Una coincidencia es evidencia de una estructura compatible, no una traducción del quipu ni una prueba de que registraba lo mismo.
       </p>
     </div>
   )

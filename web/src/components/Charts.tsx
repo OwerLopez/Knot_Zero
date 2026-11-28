@@ -14,7 +14,7 @@ export function NullHistogram({ summary, title }: { summary: NullSummary; title:
     <div className="chart">
       <div className="chart-title">
         {title}
-        <span className="pill">p = {summary.p_value.toFixed(3)}</span>
+        <span className="pill">p = {summary.p_value < 0.001 ? '<0.001' : summary.p_value.toFixed(3)}</span>
       </div>
       <ResponsiveContainer width="100%" height={170}>
         <BarChart data={data} margin={{ top: 8, right: 10, bottom: 4, left: -18 }}>

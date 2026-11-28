@@ -86,7 +86,7 @@ export default function Galaxy({ onSelect }: { onSelect: (fichaId: string) => vo
   const [links, setLinks] = useState(true)
   const [spin, setSpin] = useState(true)
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/galaxy.json`).then((r) => { if (!r.ok) throw new Error(); return r.json() }).then(setData).catch(() => setError(true))
+    fetch(`${import.meta.env.BASE_URL}data/galaxy.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(); return r.json() }).then(setData).catch(() => setError(true))
   }, [])
   const center = useMemo<[number, number, number]>(() => {
     if (!data) return [0, 0, 0]

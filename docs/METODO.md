@@ -75,8 +75,8 @@ de la estimación tiene una resolución de una permutación.
 
 | Estado | Regla |
 |---|---|
-| `compatible_fuerte` | puntaje ≥ 0.75 · q (mezcla de cuerdas) ≤ 0.10 · supera al menos 90 % de los motivos señuelo |
-| `compatible` | puntaje ≥ 0.60 · q ≤ 0.10 |
+| `compatible_fuerte` | puntaje ≥ 0.75 · q (mezcla de cuerdas) ≤ 0.10 · p (mezcla de grupos) ≤ 0.05 · supera al menos 90 % de los motivos señuelo |
+| `compatible` | puntaje ≥ 0.60 · q (cuerdas) ≤ 0.10 · p (grupos) ≤ 0.05 |
 | `parecido_no_significativo` | puntaje ≥ 0.60 pero no supera el nulo |
 | `no_compatible` | puntaje < 0.60 |
 | `no_evaluable` | < 4 grupos de colgantes o completitud < 0.5 |
@@ -119,3 +119,16 @@ prueba de que registraba lo mismo** (bases del reto).
 | Mezclar cuerdas manteniendo juntas sus características y aplicar la misma regla | Nulo de mezcla de cuerdas (valor, color y subsidiarias viajan juntos) y conteo de coincidencias en el corpus real vs. barajado. |
 | Reportar los casos que no se pudieron evaluar | Fichas no evaluables listadas con su motivo en [Uso del corpus](USO_DEL_CORPUS.md). |
 | Una coincidencia no es una traducción | Advertencia en la web, el README y el asistente. |
+
+
+## Ajustes por las respuestas del autor del modelo (28-nov-2026)
+
+* **Orden mayor.** Alejo Rojas indicó que el orden de los grupos es más determinante. El nulo de grupos
+  tiene poca resolución (4-8 grupos por ficha) y ningún q de grupos sobrevive BH; por eso se exige su p sin
+  corregir (≤ 0.05) en conjunción con el q de cuerdas. La regla conjunta es más estricta que cada una.
+* **Categorías.** Dentro de cada grupo, una categoría es una serie de colgantes contiguos del mismo color
+  («el grupo manda sobre el color»). En QU1001 reproduce las seis categorías locales. Es diagnóstico.
+* **Sin nudos = 0.** Las bases piden no contar un vacío como cero. La lectura alternativa convierte en 0
+  sólo las colgantes `no_knots` con extremo intacto según `okr_cord.TERMINATION` (K, U, D, TT); las rotas
+  (B), cortadas (C), deshilachadas (R) o sin dato siguen desconocidas. Corre con el mismo motor, umbrales
+  y presupuesto de mezclas, y se publica en `results.json → zero_reading`.
