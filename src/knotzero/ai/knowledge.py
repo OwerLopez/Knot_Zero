@@ -76,10 +76,14 @@ def build_chunks() -> list[Chunk]:
     if pres.exists():
         chunks += _pdf_chunks(pres, "Rojas, Quipu Huánuco (presentación oficial)",
                               "https://hackatonquipu.com/recursos/huanuco/presentation.pdf")
-    murra = PATHS.raw / "docs/murra_1983_mita.pdf"
-    if murra.exists():
-        chunks += _pdf_chunks(murra, "Murra (1983), La mit'a al Tawantinsuyu, Chungará 10",
-                              "https://www.chungara.cl/Vols/1983/Vol10/La_mit%27a_al_Tawaitinsuyu.pdf")
+    murra_pages = PATHS.raw / "docs/murra_1983_mita.pages.json"  # PDF escaneado: requiere OCR
+    if murra_pages.exists():
+        src = "Murra (1983), La mit'a al Tawantinsuyu, Chungará 10"
+        url = "https://www.chungara.cl/Vols/1983/Vol10/La_mit%27a_al_Tawaitinsuyu.pdf"
+        pages = json.loads(murra_pages.read_text(encoding="utf-8"))
+        for page, text in sorted(pages.items(), key=lambda kv: int(kv[0])):
+            for j, piece in enumerate(_split(text)):
+                chunks.append(Chunk(f"murra:p{page}:{j}", src, f"p. {page}", piece, url))
     for name, src in (("METODO.md", "KnotZero, Método"), ("REFERENCIAS.md", "KnotZero, Referencias")):
         p = PATHS.root / "docs" / name
         if p.exists():

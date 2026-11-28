@@ -21,6 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     p_emb = sub.add_parser("embed", help="entrena Quipu2Vec (GPU si hay) y exporta la galaxia 3D")
     p_emb.add_argument("--epochs", type=int, default=60)
     sub.add_parser("vision", help="lee la foto oficial de la réplica de Huánuco (prototipo)")
+    sub.add_parser("ocr", help="transcribe con Gemini el PDF escaneado de Murra (1983) para el asistente")
     p_all = sub.add_parser("all", help="ingest + build + analyze")
     p_all.add_argument("--n-perm", type=int, default=999)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -57,6 +58,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(g["meta"]["final"], indent=2))
         for n in g["neighbors_of_reference"][:8]:
             print(f'  {n["ficha_id"]:<10} sim={n["sim"]:.3f} rank_quipublast={n["rank"]}')
+    if args.cmd == "ocr":
+        from knotzero.ai.ocr import ocr_pdf
+
+        pages = ocr_pdf()
+        print(f"{len(pages)} páginas transcritas")
     if args.cmd == "vision":
         from knotzero.vision.reader import run_huanuco
 

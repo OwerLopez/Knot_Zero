@@ -11,7 +11,10 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 
-from mcp.server.fastmcp import FastMCP
+try:  # mcp >= 2.0
+    from mcp.server.mcpserver import MCPServer as _Server
+except ImportError:  # mcp 1.x
+    from mcp.server.fastmcp import FastMCP as _Server
 
 from knotzero.config import PATHS
 from knotzero.core.blast import QuipuBlast
@@ -20,7 +23,7 @@ from knotzero.core.motif import derive_motif
 from knotzero.core.null import cord_permutation_null, group_permutation_null
 from knotzero.data.lakehouse import connect
 
-mcp = FastMCP("knotzero")
+mcp = _Server("knotzero")
 
 
 @lru_cache(maxsize=1)

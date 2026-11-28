@@ -56,6 +56,16 @@ def build_bronze(con: duckdb.DuckDBPyConnection) -> None:
             "CREATE OR REPLACE TABLE bronze.large_ascher_color AS "
             "SELECT * FROM src_large.okr_ascher_color_dc"
         )
+        # valor de cada cuerda recalculado desde sus nudos aceptados (verificación independiente)
+        con.execute(
+            """
+            CREATE OR REPLACE TABLE bronze.large_knot_value AS
+            SELECT a.cord_id, SUM(k.knot_value_type) AS knot_value, COUNT(*) AS n_knots
+            FROM src_large.accepted_knot AS a
+            JOIN src_large.okr_knot AS k ON k.KNOT_ID = a.okr_knot_id
+            GROUP BY a.cord_id
+            """
+        )
         con.execute("DETACH src_large")
 
 
@@ -102,6 +112,29 @@ def export_parquet(con: duckdb.DuckDBPyConnection) -> list[Path]:
     return out
 
 
+def build_knot_check(con: duckdb.DuckDBPyConnection) -> None:
+    """gold.knot_check: ¿el valor registrado coincide con la suma de sus nudos (edición Large)?"""
+    exists = con.execute(
+        "SELECT COUNT(*) FROM information_schema.tables "
+        "WHERE table_schema='bronze' AND table_name='large_knot_value'"
+    ).fetchone()[0]
+    if not exists:
+        return
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE gold.knot_check AS
+        SELECT p.ficha_id, p.cord_id, p.position, p.value, k.knot_value, k.n_knots,
+               CASE WHEN NOT p.value_known THEN 'sin_valor'
+                    WHEN k.knot_value IS NULL THEN 'sin_nudos_aceptados'
+                    WHEN k.knot_value = p.value THEN 'verificado'
+                    ELSE 'discrepancia' END AS status
+        FROM gold.pendant AS p
+        LEFT JOIN bronze.large_knot_value AS k USING (cord_id)
+        WHERE p.source = 'corpus'
+        """
+    )
+
+
 def export_color_dictionary(con: duckdb.DuckDBPyConnection) -> Path | None:
     """Diccionario de colores (derivado, sin cuerdas) para que la web pinte colores reales."""
     try:
@@ -121,6 +154,7 @@ def build_all() -> dict[str, int]:
         build_silver(con)
         build_gold(con)
         build_color_dictionary(con)
+        build_knot_check(con)
         validate_gold(con)
         export_parquet(con)
         export_color_dictionary(con)

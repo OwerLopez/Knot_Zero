@@ -58,3 +58,11 @@ def validate_gold(con: duckdb.DuckDBPyConnection) -> None:
     ).fetchone()[0]
     if bad:
         raise pa.errors.SchemaError(None, None, f"{bad} fichas con posiciones no contiguas")
+    # todo valor registrado con nudos debe coincidir con la suma de sus nudos (edición Large)
+    has_check = con.execute(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='gold' AND table_name='knot_check'"
+    ).fetchone()[0]
+    if has_check:
+        mism = con.execute("SELECT COUNT(*) FROM gold.knot_check WHERE status = 'discrepancia'").fetchone()[0]
+        if mism:
+            raise pa.errors.SchemaError(None, None, f"{mism} colgantes con valor distinto a la suma de sus nudos")

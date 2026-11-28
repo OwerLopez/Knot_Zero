@@ -59,6 +59,7 @@ export interface Candidate {
     series_of_three: { start: number; length: number }[]
   }
   order_quality?: { repeats: number; gaps: number }
+  knot_verification?: { verificado: number; sin_nudos_aceptados: number; sin_valor: number; discrepancia: number; cords: number }
   groups_with_spacing?: number
   hit: Hit
 }
@@ -110,7 +111,10 @@ export interface Results {
   }
   controls: {
     positive_reference: { ficha_id: string; hit: Hit; null_cords: NullSummary; null_groups: NullSummary }
-    power_analysis: { grid: PowerCell[]; false_positive_rate: number; alpha: number; n_perm: number; n_hosts: number }
+    power_analysis: {
+      grid: PowerCell[]; false_positive_rate: number; alpha: number; n_perm: number; n_hosts: number
+      calibration?: Record<string, number>; n_calibration?: number
+    }
   }
   candidates: Candidate[]
   reference_groups: [number, number][]

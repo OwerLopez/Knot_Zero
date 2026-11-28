@@ -233,6 +233,10 @@ function HitPanel({
           <h4>Calidad del orden registrado</h4>
           <div className="ev-row"><span>Repeticiones / saltos en recorded_order</span><b>{cand.order_quality.repeats} / {cand.order_quality.gaps}</b></div>
           <div className="ev-row"><span>Grupos con espaciado registrado</span><b>{cand.groups_with_spacing ?? 0} de {cand.n_groups}</b></div>
+          {cand.knot_verification && (
+            <div className="ev-row"><span>Valores verificados por sus nudos (edición Large)</span>
+              <b>{cand.knot_verification.verificado} de {cand.knot_verification.cords}{cand.knot_verification.discrepancia ? ` · ${cand.knot_verification.discrepancia} discrepancias` : ''}</b></div>
+          )}
         </div>
       )}
       {hit.missing_positions.length > 0 && (
@@ -352,6 +356,19 @@ function Validation({
         celda = % recuperado en su lugar con p ≤ {pa.alpha} ({pa.n_perm} mezclas).
       </p>
       <PowerGrid grid={pa.grid} />
+      {pa.calibration && (
+        <>
+          <h3>Calibración: ¿los p-valores dicen la verdad?</h3>
+          <p className="muted small">
+            En {pa.n_calibration} fichas reales barajadas (sin estructura) la fracción con p ≤ α debería ser ≈ α. Si el método
+            exagerara, esta fracción sería mayor.
+          </p>
+          <table className="power">
+            <thead><tr><th>α</th>{Object.keys(pa.calibration).map((k) => <th key={k}>{k}</th>)}</tr></thead>
+            <tbody><tr><th>observado</th>{Object.values(pa.calibration).map((v, i) => <td key={i} style={{ background: 'rgba(93,173,226,.25)' }}>{v.toFixed(3)}</td>)}</tr></tbody>
+          </table>
+        </>
+      )}
       <h3>Top 5: orden real vs. mezclas</h3>
       <div className="grid2">
         {top.map((t) =>

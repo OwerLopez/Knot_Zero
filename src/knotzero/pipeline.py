@@ -90,6 +90,10 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
     codec = ColorCodec()
     with connect(read_only=True) as con:
         fichas = load_fichas(con, codec)
+        try:
+            knot_status = dict(con.execute("SELECT cord_id, status FROM gold.knot_check").fetchall())
+        except Exception:  # sin edición Large: no hay verificación por nudos
+            knot_status = {}
         ref_groups = [list(map(int, r)) for r in con.execute(
             "SELECT first_order, last_order FROM bronze.huanuco_model_group ORDER BY model_group"
         ).fetchall()]
@@ -157,6 +161,7 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
                 "order_quality": {"repeats": int(f.meta.get("order_repeats") or 0),
                                   "gaps": int(f.meta.get("order_gaps") or 0)},
                 "groups_with_spacing": int(f.meta.get("groups_with_spacing") or 0),
+                "knot_verification": _knot_verification(f, hit, knot_status),
                 "hit": hit,
             }
         )
@@ -229,6 +234,17 @@ def run(cfg: RunConfig | None = None, out_dir: Path | None = None) -> dict:
     _export_web(results, nulls, candidates)
     log.info("listo en %.1fs", time.perf_counter() - t0)
     return results
+
+
+def _knot_verification(f: Ficha, hit: dict, knot_status: dict[str, str]) -> dict:
+    """Cuántos valores de la ventana coinciden con la suma de sus nudos (edición Large)."""
+    pos = [i for a, b in hit["group_positions"] for i in range(a, b + 1)] + list(hit["c_positions"] or [])
+    counts = {"verificado": 0, "sin_nudos_aceptados": 0, "sin_valor": 0, "discrepancia": 0}
+    for i in pos:
+        st = knot_status.get(f.cord_ids[i])
+        if st:
+            counts[st] += 1
+    return counts | {"cords": len(pos)}
 
 
 def corpus_match_counts(rows: list[dict], n_perm: int, thresholds=(0.60, 0.75)) -> dict:

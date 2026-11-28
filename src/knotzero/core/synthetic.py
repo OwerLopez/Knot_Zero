@@ -60,9 +60,9 @@ def power_analysis(
     engine: QuipuBlast,
     ref: Ficha,
     hosts: list[Ficha],
-    noises=(0.0, 0.05, 0.10, 0.20),
+    noises=(0.0, 0.05, 0.10, 0.20, 0.30),
     missings=(0.0, 0.10, 0.25),
-    n_hosts: int = 40,
+    n_hosts: int = 100,
     n_perm: int = 199,
     alpha: float = 0.05,
     seed: int = 7,
@@ -85,14 +85,16 @@ def power_analysis(
             n = len(sample)
             grid.append({"noise": noise, "missing": missing, "n": n,
                          "located": located / n, "recall": hits / n})
-    # tasa de falsos positivos: fichas reales sin gemelo, re-mezcladas
-    fp = 0
-    sample = rng.choice(len(hosts), size=min(n_hosts, len(hosts)), replace=False)
-    for i in sample:
-        h = hosts[i]
+    # calibración: en fichas reales re-mezcladas (sin estructura) los p-valores deben ser
+    # uniformes, es decir, P(p <= a) ~ a para todo a. Usamos TODAS las fichas anfitrionas.
+    pvals = []
+    for h in hosts:
         order = rng.permutation(h.n)
         shuffled = replace(h, values=h.values[order], known=h.known[order],
                            colors=h.colors[order], subsidiaries=h.subsidiaries[order])
-        fp += cord_permutation_null(engine, shuffled, n_perm=n_perm, seed=seed).p_value <= alpha
-    return {"grid": grid, "false_positive_rate": fp / len(sample), "alpha": alpha,
+        pvals.append(cord_permutation_null(engine, shuffled, n_perm=n_perm, seed=seed).p_value)
+    pv = np.array(pvals)
+    calibration = {f"{a:.2f}": float((pv <= a).mean()) for a in (0.01, 0.05, 0.10, 0.20)}
+    return {"grid": grid, "false_positive_rate": calibration[f"{alpha:.2f}"], "alpha": alpha,
+            "calibration": calibration, "n_calibration": int(pv.size),
             "n_perm": n_perm, "n_hosts": int(min(n_hosts, len(hosts)))}

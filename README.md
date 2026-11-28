@@ -217,8 +217,15 @@ docs/              método · uso del corpus · referencias · guion del pitch
   ficha; el bloque de resultados de este README se **genera** desde `artifacts/results.json`.
 * **Contratos de datos.** Pandera valida la capa gold; posiciones contiguas, `n_known ≤ n_cords` y
   `value IS NULL ⇔ NOT value_known`.
-* **Pruebas.** Firma de referencia, invariancia de escala, ausente ≠ 0, p-valores nunca nulos,
-  BH, guardia numérica, alineamiento de visión y API. CI en GitHub Actions con `ruff` + `pytest`.
+* **Pruebas (27).** Unitarias (firma, invariancia de escala, ausente ≠ 0, p-valores nunca nulos, BH,
+  guardia numérica, visión) y **de integridad sobre los datos reales**: reproducen el ejemplo
+  oficial KH0002 de la guía (31 cuerdas, cuerdas T #7 y #14, valores 39 → 2 y 1, espaciados 0 / 6,5 /
+  0 / 40 cm), la ficha de Huánuco (800/700/800/580/148/500/500 y subsidiarias 10 y 20) y
+  recalculan desde el lakehouse cada suma publicada en el ranking; además API y servidor MCP.
+  CI en GitHub Actions con `ruff` + `pytest`.
+* **Verificación por nudos.** Con la edición Large se recalcula el valor de cada colgante desde
+  sus nudos aceptados: 24 358 coinciden exactamente, 0 discrepancias (contrato de datos), 444 sin
+  nudos aceptados quedan marcados.
 * **Gobernanza de datos.** El corpus **no se redistribuye** (bases, sección 8): se descarga de la
   fuente oficial; la web lo lee en tiempo de ejecución; el repositorio sólo contiene resultados derivados.
 * **Despliegue continuo.** Cada push a `main` publica la web en Vercel.
