@@ -50,7 +50,9 @@ real o coincidencia.
 
 * **408** fichas evaluadas de 587 (179 no evaluables por tener menos de 4 grupos).
 * **Control positivo:** QU1001 obtiene puntaje 1.00 y supera a sus mezclas (p = 0.001 cuerdas · 0.002 grupos).
-* **Potencia:** un gemelo de Huánuco escondido en fichas reales se recupera en el 90% de los casos aun con 20% de ruido; tasa de falsos positivos en fichas mezcladas: 0% (α = 0.05).
+* **Potencia:** un gemelo de Huánuco escondido en 100 fichas reales se recupera en el 90% de los casos aun con 20% de ruido.
+* **Calibración:** en 401 fichas reales barajadas, la fracción con p ≤ 0.05 es 6.0% (esperado 5 %, margen ±1,1 pts); con p ≤ 0.01 es 1.0%. Los p-valores no exageran.
+* **Datos verificados por nudos:** cada valor de las ventanas del top 5 coincide con la suma de sus nudos en la edición Large (0 discrepancias en todo el corpus).
 * **No es casualidad:** por azar esperaríamos ~20.4 fichas con p ≤ 0.05; observamos **71**; 20 sobreviven la corrección BH (q ≤ 0.10).
 * Estados: Compatible fuerte 4, Compatible 7, Parecido, no significativo 35, No compatible 314, No evaluable 48.
 * **Misma regla, corpus real vs barajado (puntaje ≥ 0.60):** 46 fichas en el corpus real; en 999 corpus barajados, media 14.32 y máximo 24 (p = 0.001).

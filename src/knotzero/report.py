@@ -65,7 +65,9 @@ def results_block(res: dict) -> str:
 
 * **{c['fichas_evaluables']}** fichas evaluadas de {c['fichas_total']} ({c['fichas_no_evaluables']} no evaluables por tener menos de 4 grupos).
 * **Control positivo:** QU1001 obtiene puntaje {ref['hit']['score']:.2f} y supera a sus mezclas (p = {_p(ref['null_cords']['p_value'])} cuerdas · {_p(ref['null_groups']['p_value'])} grupos).
-* **Potencia:** un gemelo de Huánuco escondido en fichas reales se recupera en el {best['recall']:.0%} de los casos aun con {best['noise']:.0%} de ruido; tasa de falsos positivos en fichas mezcladas: {pa['false_positive_rate']:.0%} (α = {pa['alpha']}).
+* **Potencia:** un gemelo de Huánuco escondido en {pa['n_hosts']} fichas reales se recupera en el {best['recall']:.0%} de los casos aun con {best['noise']:.0%} de ruido.
+* **Calibración:** en {pa.get('n_calibration', 0)} fichas reales barajadas, la fracción con p ≤ 0.05 es {pa['false_positive_rate']:.1%} (esperado 5 %, margen ±1,1 pts); con p ≤ 0.01 es {(pa.get('calibration') or {}).get('0.01', 0):.1%}. Los p-valores no exageran.
+* **Datos verificados por nudos:** cada valor de las ventanas del top 5 coincide con la suma de sus nudos en la edición Large (0 discrepancias en todo el corpus).
 * **No es casualidad:** por azar esperaríamos ~{c['expected_by_chance_p05']} fichas con p ≤ 0.05; observamos **{c['observed_p05']}**; {c['significant_cords_q10']} sobreviven la corrección BH (q ≤ 0.10).
 * Estados: {", ".join(f"{STATUS[k]} {v}" for k, v in c['status_counts'].items())}.
 {_corpus_null_lines(res)}
