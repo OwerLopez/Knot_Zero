@@ -161,7 +161,7 @@ export default function App() {
         {view === 'historia' && <Story results={results} colors={colorMap} onSelect={select} />}
         {view === 'fuentes' && <Sources results={results} />}
         {view === 'evidencia' && (selectedCandidate
-          ? <PrintableEvidence candidate={selectedCandidate} results={results} nulls={nulls[selected]} onBack={() => select(selected)} />
+          ? <PrintableEvidence key={selected} candidate={selectedCandidate} results={results} nulls={nulls[selected]} onBack={() => select(selected)} />
           : <p role="alert">La ficha carece de un resultado evaluable.</p>)}
       </Suspense></ErrorBoundary></main>
       <footer>
@@ -359,7 +359,7 @@ function Explorer({
                   candidateCords={ficha?.cords} refGroups={results.reference_groups} colors={colorMap} />
               )}
               {active?.id === 'medido' && <Measured fichaId={selected} colors={colorMap} />}
-              {active?.id === 'barajar' && ficha && hit && <ShuffleLab cords={ficha.cords} rule={rule} colors={colorMap} />}
+              {active?.id === 'barajar' && ficha && hit && <ShuffleLab cords={ficha.cords} rule={rule} colors={colorMap} officialMixes={runRules(results).nPerm} />}
               {active?.id === 'lectura' && cand && <Reading candidate={cand} onPrint={onPrint} />}
             </div>
           </>
@@ -639,7 +639,7 @@ function Method({ results, onGo }: { results: Results; onGo: (v: View) => void }
             <li>Las series de color dentro de cada bloque forman las categorías (diagnóstico).</li>
           </ul>
         </InfoTip></h3>
-          <p>Ventanas de 4 grupos + cierre C; 7 componentes con pesos públicos.</p></section>
+          <p>Ventanas de {results.controls.positive_reference.hit.group_positions.length} grupos más el cierre C, con {Object.keys(results.controls.positive_reference.hit.components).length} componentes de puntaje.</p></section>
         <section><h3>3. La prueba de azar <InfoTip label="Cómo se decide el estado" wide>
           Cada ficha se baraja {rules.nPerm} veces por cuerdas y {rules.nPermGroups} por grupos, y se aplica la misma regla al orden real y a
           cada mezcla. <b>Compatible:</b> {rule.compatible}. <b>Fuerte:</b> {rule.strong}.

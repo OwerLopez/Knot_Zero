@@ -351,11 +351,30 @@ resultados y la revisión de cada módulo son del equipo, que puede explicarlos 
 vivo. Ningún resultado numérico del ranking es producido por un modelo de lenguaje: todos salen del
 motor determinista y reproducible de este repositorio.
 
-Gemini también redacta las lecturas etnohistóricas a partir de la ficha y de páginas de Alejo Rojas y
+Las lecturas etnohistóricas se generan a partir de la ficha y de páginas de Alejo Rojas y
 John V. Murra. El contrato de publicación exige una pregunta de investigación, citas verificables de
 ambos autores y texto sin cifras. `scripts/precompute_readings.py` reanuda las lecturas publicadas en
-`web/public/data/readings.json`. Para las fichas pendientes, la web solicita la misma lectura a la
-función en vivo si hay un proveedor disponible. Las lecturas requieren revisión experta.
+`web/public/data/readings.json` con la corrida publicada como referencia y registra el modelo de cada
+lectura. Por defecto usa Gemini y admite `--workers` según la cuota disponible. La alternativa local
+`--local-model Qwen/Qwen3-4B-Instruct-2507` requiere PyTorch con CUDA, Transformers, Accelerate y
+bitsandbytes. Las dos rutas aplican el mismo contrato de validación. Para las fichas pendientes,
+la web solicita la lectura a la función en vivo si hay un proveedor disponible. Las lecturas
+requieren revisión experta.
+
+### Lector experimental de nudos
+
+En Inicio, «Lector de nudos con IA experimental» clasifica los dígitos de una cuerda recortada
+con ONNX Runtime Web. El modelo y el motor se descargan al iniciar una lectura. La imagen se procesa
+en el navegador.
+
+`python scripts/train_knot_reader.py` requiere el lakehouse construido, Pillow, NumPy, PyTorch con
+CUDA, `onnx` y `onnxruntime`. El script dibuja cuerdas a partir de los valores conocidos de los
+colgantes de Open Quipu Medium y reserva quipus completos para validación y prueba. Elige la época
+con mayor exactitud de número completo en validación, compara las salidas de ONNX con PyTorch y
+calcula la exactitud final con el modelo exportado. Publica el modelo, los ejemplos y las métricas
+en `web/public/knot-reader/`.
+El porcentaje principal exige acertar todos los dígitos de un render. El experimento queda fuera
+de la evidencia de QuipuBLAST y su evaluación cubre imágenes sintéticas.
 
 ## Créditos y licencia
 

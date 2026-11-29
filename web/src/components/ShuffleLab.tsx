@@ -32,8 +32,8 @@ function ShuffleCamera() {
   return <OrthographicCamera makeDefault position={[0, 0, 10]} zoom={Math.min(size.width / 13, size.height / 3)} />
 }
 
-export default function ShuffleLab({ cords, rule, colors, initial = 99, auto = false }: {
-  cords: CordRow[]; rule: Rule; colors: ColorMap; initial?: number; auto?: boolean
+export default function ShuffleLab({ cords, rule, colors, officialMixes, initial = 99, auto = false }: {
+  cords: CordRow[]; rule: Rule; colors: ColorMap; officialMixes: number; initial?: number; auto?: boolean
 }) {
   const [sample, setSample] = useState<Sample | null>(null)
   const [error, setError] = useState('')
@@ -88,7 +88,9 @@ export default function ShuffleLab({ cords, rule, colors, initial = 99, auto = f
     <p className="lead-line">Compara el puntaje real con el obtenido al barajar las cuerdas.</p>
     <div className="research-actions">
       <label>Mezclas <select value={samples} disabled={loading} onChange={(e) => setSamples(+e.target.value)}>
-        {[99, 499, 999, 4999].map((n) => <option value={n} key={n}>{n.toLocaleString('es-PE')}</option>)}
+        {[...new Set([initial, 99, 499, 999, officialMixes])].sort((a, b) => a - b).map((n) =>
+          <option value={n} key={n}>{n.toLocaleString('es-PE')}</option>
+        )}
       </select></label>
       <button onClick={start} disabled={loading}>Barajar</button>
       {loading && <button onClick={cancel}>Detener</button>}

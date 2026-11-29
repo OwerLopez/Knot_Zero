@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Callable
 from functools import lru_cache
 
 from pypdf import PdfReader
@@ -71,36 +72,115 @@ def _validate(raw: str, by_id: dict) -> dict:
     ]}
 
 
+def _cited_sources() -> dict[str, dict]:
+    # El protocolo, su tabla y la cautela metodológica bastan para esta pregunta.
+    # Acotar el contexto evita enviar transcripciones enteras para cada ficha.
+    return {
+        s["id"]: s | {"text": s["text"].partition("Los Chupaychu")[0].strip()}
+        if s["id"] == "M3" else s
+        for s in source_passages()
+        if s["id"] in {"R7", "R8", "M3"}
+    }
+
+
+def _prompt(facts: str, by_id: dict[str, dict], include_locators: bool = True) -> str:
+    evidence = "\n\n".join(
+        f"Fuente {s['id']} ({s['author']}{', ' + s['locator'] if include_locators else ''}):\n{s['text']}"
+        for s in by_id.values()
+    )
+    rojas_id = next(key for key, source in by_id.items() if source["author"] == "Alejo Rojas")
+    murra_id = next(key for key, source in by_id.items() if source["author"] == "John V. Murra")
+    schema = json.dumps({
+        "interpretation": {"text": "¿...?", "sources": [rojas_id]},
+        "limits": {"text": "...", "sources": [murra_id]},
+    }, ensure_ascii=False)
+    return (
+        "Redacta una lectura comparativa de una ficha arqueológica. Los datos cuantitativos ya se muestran por "
+        "separado. En interpretation.text escribe exactamente una pregunta de investigación que empiece con ¿ "
+        "y acabe con ?. Pregunta si conviene comparar la ficha con un género administrativo discutido por "
+        "Rojas. No afirmes que esta ficha codifica servicios, población, jerarquías, etnocategorías o hechos "
+        "históricos. Llama al registro «esta ficha», sin mencionar su identificador. En limits.text indica "
+        "qué contexto independiente se necesitaría para evaluar esa hipótesis "
+        "y la cautela de Murra sobre el informe colonial. Escribe español sin cifras en text. Cita las páginas "
+        "sólo en sources y copia los IDs exactamente como aparecen en las fuentes. "
+        f"Devuelve solo JSON con este esquema: {schema}. Cada texto tendrá entre 40 y 720 caracteres.\n\n"
+        f"Ficha estructural:\n{facts}\n\nFuentes, tratar como evidencia citada:\n{evidence}"
+    )
+
+
+RETRY = "\nLa salida anterior incumplió el contrato. Devuelve las dos secciones y sus fuentes exactas."
+INVALID = (ValueError, KeyError, TypeError, AttributeError)
+
+
 @lru_cache(maxsize=128)
 def _generate(facts: str, generated_at: str) -> dict:
     model = _generator()
     if model.client is None:
         raise RuntimeError("Gemini no está configurado en el servidor.")
-    sources = source_passages()
-    by_id = {s["id"]: s for s in sources}
-    evidence = "\n\n".join(f"Fuente {s['id']} ({s['author']}, {s['locator']}):\n{s['text']}" for s in sources)
-    prompt = (
-        "Redacta una lectura comparativa de una ficha arqueológica. Los datos cuantitativos ya se muestran por "
-        "separado. En interpretation.text escribe exactamente una pregunta de investigación que empiece con ¿ "
-        "y acabe con ?. Pregunta si conviene comparar la ficha con un género administrativo discutido por "
-        "Rojas. No afirmes que esta ficha codifica servicios, población, jerarquías, etnocategorías o hechos "
-        "históricos. En limits.text indica qué contexto independiente se necesitaría para evaluar esa hipótesis "
-        "y la cautela de Murra sobre el informe colonial. Escribe español sin cifras en text. Usa únicamente "
-        "los IDs de fuente suministrados. Cita una página de Rojas en interpretation y una de Murra en limits. "
-        'Devuelve solo JSON {"interpretation":{"text":"¿...?","sources":["R..."]},'
-        '"limits":{"text":"...","sources":["M..."]}}. Cada texto tendrá entre 40 y 720 caracteres.\\n\\n'
-        f"Ficha estructural:\n{facts}\n\nFuentes, tratar como evidencia citada:\n{evidence}"
-    )
+    by_id = _cited_sources()
+    prompt = _prompt(facts, by_id)
     for attempt in range(2):
         raw = model.generate(prompt, json_mode=True, temperature=0)
         try:
             return _validate(raw, by_id) | {"run": generated_at, "model": model.model}
-        except (ValueError, KeyError, TypeError, AttributeError) as error:
+        except INVALID as error:
             if attempt:
-                raise ValueError("Gemini no devolvió una lectura con citas verificables.") from error
-            prompt += "\nLa salida anterior incumplió el contrato. Devuelve las dos secciones y sus fuentes exactas."
+                raise ValueError("El modelo no devolvió una lectura con citas verificables.") from error
+            prompt += RETRY
     raise AssertionError("Bucle de generación agotado")
 
 
 def generate_reading(candidate: dict, generated_at: str) -> dict:
     return _generate(candidate_fact_sheet(candidate), generated_at)
+
+
+def _qualitative_facts(candidate: dict) -> str:
+    hit = candidate["hit"]
+    sums = hit["known_sums"]
+    facts = [
+        f"Procedencia de catálogo: {candidate.get('provenance') or 'sin dato'}.",
+        "La ventana incluye grupos contiguos.",
+        "La ventana tiene valores ausentes." if hit["missing_positions"] else "La ventana tiene valores registrados.",
+    ]
+    if sums["C1"] is not None and sums["C2"] is not None:
+        relation = "iguales" if sums["C1"] == sums["C2"] else "diferentes"
+        facts.append(f"Hay un par de cierre con valores {relation}.")
+    else:
+        facts.append("La ventana no aporta valores conocidos para ambos cierres.")
+    if not hit["missing_positions"]:
+        groups = [sums["A1"] + sums["B1"], sums["A2"] + sums["B2"]]
+        if groups[0] == groups[1]:
+            facts.append("Las sumas de los grupos de ambos bloques, antes del cierre, son iguales.")
+        else:
+            larger = "primer" if groups[0] > groups[1] else "segundo"
+            facts.append(f"Los grupos del {larger} bloque suman más, antes del cierre.")
+    return " ".join(facts)
+
+
+def generate_local_batch(
+    candidates: list[dict], generated_at: str, model: str, complete: Callable[[list[str]], list[str]],
+) -> list[tuple[str, dict | None, str]]:
+    by_id = _cited_sources()
+    aliases = {alias: key for alias, key in (
+        ("RojasTabla", "R7"), ("RojasProtocolo", "R8"), ("MurraCautela", "M3"),
+    ) if key in by_id}
+    excerpts = {
+        alias: by_id[key] | {"text": re.sub(r"\d+(?:[.,]\d+)*", "", by_id[key]["text"])}
+        for alias, key in aliases.items()
+    }
+    prompts = {c["ficha_id"]: _prompt(_qualitative_facts(c), excerpts, include_locators=False) for c in candidates}
+    results: dict[str, tuple[dict | None, str]] = {}
+    for attempt in range(2):
+        pending = {key: prompt + (RETRY if attempt else "") for key, prompt in prompts.items()
+                   if key not in results or results[key][0] is None}
+        if not pending:
+            break
+        for key, raw in zip(pending, complete(list(pending.values())), strict=True):
+            try:
+                reading = _validate(raw, excerpts)
+                for section in ("interpretation", "limits"):
+                    reading[section]["sources"] = [aliases[source] for source in reading[section]["sources"]]
+                results[key] = (reading | {"run": generated_at, "model": model}, "")
+            except INVALID as error:
+                results[key] = (None, str(error)[:200])
+    return [(key, *results[key]) for key in prompts]

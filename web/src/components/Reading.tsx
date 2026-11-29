@@ -52,11 +52,11 @@ export default function Reading({ candidate, onPrint }: { candidate: Candidate; 
   })}</p>
   return <section className="research-card reading-card">
     <h2>Lectura etnohistórica <InfoTip label="Cómo se genera la lectura">
-      Gemini redacta una pregunta de investigación a partir de la ficha estructural y de páginas citadas de Rojas y Murra. Cada
+      Un modelo de lenguaje redacta una pregunta de investigación a partir de la ficha estructural y de páginas citadas de Rojas y Murra. Cada
       lectura pasa un contrato automático: sin cifras, una sola pregunta, una cita de Rojas y otra de Murra; si falla, se descarta.
       Las lecturas se generan una vez por corrida y se publican con la web. No es una traducción del quipu.
     </InfoTip></h2>
-    <p className="muted small">Puntaje {candidate.score.toLocaleString('es-PE', { maximumFractionDigits: 3 })} · {candidate.provenance ?? 'procedencia sin dato'} · {candidate.museum ?? 'colección sin dato'}</p>
+    <p className="lead-line">Puntaje {candidate.score.toLocaleString('es-PE', { maximumFractionDigits: 3 })} · {candidate.provenance ?? 'procedencia sin dato'} · {candidate.museum ?? 'colección sin dato'}</p>
     {busy && <p role="status" className="muted">Cargando la lectura citada…</p>}
     {error && <p role="alert">{error}</p>}
     {reading && <div aria-live="polite"><h3>Hipótesis a contrastar</h3>{summarize(reading.interpretation)}

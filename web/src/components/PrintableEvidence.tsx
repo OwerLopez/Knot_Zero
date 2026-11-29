@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Alignment from './Alignment'
 import { apiJSON } from '../lib/api'
+import { runRules } from '../lib/rules'
 import type { Candidate, NullSummary, Results } from '../lib/types'
 
 interface MeasuredLite {
@@ -15,19 +16,29 @@ export default function PrintableEvidence({ candidate: c, results, nulls, onBack
   candidate: Candidate; results: Results; nulls?: { cords: NullSummary; groups: NullSummary }; onBack: () => void
 }) {
   const [measured, setMeasured] = useState<MeasuredLite | null | 'error'>(null)
-  const [reading, setReading] = useState<ReadingLite | null>(null)
+  const [reading, setReading] = useState<ReadingLite | null>()
+  const rules = runRules(results)
   useEffect(() => {
     const ctl = new AbortController()
-    apiJSON<MeasuredLite>('fichas/' + encodeURIComponent(c.ficha_id) + '/measured', { signal: ctl.signal }).then(setMeasured).catch(() => setMeasured('error'))
-    fetch('/data/readings.json').then((r) => (r.ok ? r.json() : null)).then((d) => setReading(d?.readings?.[c.ficha_id] ?? null)).catch(() => undefined)
+    apiJSON<MeasuredLite>('fichas/' + encodeURIComponent(c.ficha_id) + '/measured', { signal: ctl.signal })
+      .then(setMeasured).catch(() => { if (!ctl.signal.aborted) setMeasured('error') })
+    fetch('/data/readings.json', { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (!ctl.signal.aborted) setReading(d?.readings?.[c.ficha_id] ?? null) })
+      .catch(() => { if (!ctl.signal.aborted) setReading(null) })
     return () => ctl.abort()
   }, [c.ficha_id])
   // «Descargar PDF»: se abre esta vista y, cuando sus datos llegaron, el navegador ofrece guardarla como PDF
   useEffect(() => {
-    if (measured === null || sessionStorage.getItem('knotzero.autoprint') !== c.ficha_id) return
-    sessionStorage.removeItem('knotzero.autoprint')
-    void document.fonts.ready.then(() => setTimeout(() => window.print(), 300))
-  }, [measured, c.ficha_id])
+    if (measured === null || reading === undefined || sessionStorage.getItem('knotzero.autoprint') !== c.ficha_id) return
+    let active = true
+    void document.fonts.ready.then(() => {
+      if (!active) return
+      sessionStorage.removeItem('knotzero.autoprint')
+      window.print()
+    })
+    return () => { active = false }
+  }, [measured, reading, c.ficha_id])
   const lengths = measured && measured !== 'error' ? measured.cords.filter((x) => x.level === 1 && x.length != null).map((x) => x.length as number) : []
   const fibers = measured && measured !== 'error' ? Array.from(new Set(measured.cords.map((x) => x.fiber).filter(Boolean))) : []
   return <article className="page research-page print-evidence">
@@ -37,8 +48,8 @@ export default function PrintableEvidence({ candidate: c, results, nulls, onBack
     <Alignment candidate={c.hit} reference={results.controls.positive_reference.hit} label={c.quipu_id} />
     <h3>Pruebas de azar</h3>
     <table className="rank"><thead><tr><th>Modelo</th><th>Mezclas</th><th>p</th><th>q BH</th></tr></thead>
-      <tbody><tr><td>Cuerdas</td><td>{nulls?.cords.n_perm ?? 'Sin dato'}</td><td>{fmt.format(c.p_cords)}</td><td>{fmt.format(c.q_cords)}</td></tr>
-        <tr><td>Grupos</td><td>{nulls?.groups.n_perm ?? 'Sin dato'}</td><td>{fmt.format(c.p_groups)}</td><td>{fmt.format(c.q_groups)}</td></tr></tbody></table>
+      <tbody><tr><td>Cuerdas</td><td>{nulls?.cords.n_perm ?? rules.nPerm}</td><td>{fmt.format(c.p_cords)}</td><td>{fmt.format(c.q_cords)}</td></tr>
+        <tr><td>Grupos</td><td>{nulls?.groups.n_perm ?? rules.nPermGroups}</td><td>{fmt.format(c.p_groups)}</td><td>{fmt.format(c.q_groups)}</td></tr></tbody></table>
     <p>Puntaje {fmt.format(c.score)} · completitud {fmt.format(c.window_completeness * 100)} % · E-value {fmt.format(c.e_value)}.</p>
     {c.knot_verification && <><h3>Cotejo con los nudos aceptados</h3><p>{c.knot_verification.verificado} de {c.knot_verification.cords} cuerdas verificadas.
       Discrepancias {c.knot_verification.discrepancia}, sin valor {c.knot_verification.sin_valor} y sin nudos aceptados {c.knot_verification.sin_nudos_aceptados}.</p></>}

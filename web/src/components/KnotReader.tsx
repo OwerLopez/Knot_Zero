@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
+
+const KnotVision = lazy(() => import('./KnotVision'))
 
 /**
  * Lector interactivo del sistema decimal de nudos (Ascher y Ascher 1981, cap. 2):
@@ -47,6 +49,7 @@ function Knots({ digit, row }: { digit: number; row: number }) {
 
 export default function KnotReader() {
   const [value, setValue] = useState(400)
+  const [vision, setVision] = useState(false)
   const digits = useMemo(() => {
     const s = String(value).padStart(4, '0')
     return [Number(s[0]), Number(s[1]), Number(s[2]), Number(s[3])]
@@ -74,6 +77,10 @@ export default function KnotReader() {
         <div className="knot-legend">
           {digits.map((d, i) => <span key={i}><b>{d}</b> {ROWS[i].name}</span>)}
         </div>
+        <details className="knot-vision-details" onToggle={(e) => { if (e.currentTarget.open) setVision(true) }}>
+          <summary>Lector de nudos con IA experimental</summary>
+          {vision && <Suspense fallback={<p role="status">Abriendo el lector…</p>}><KnotVision /></Suspense>}
+        </details>
       </div>
       <svg viewBox="-50 0 380 360" className="knot-demo" role="img"
         aria-label={`Cuerda con el valor ${value}: ${digits.map((d, i) => `${d} ${ROWS[i].name}`).join(', ')}`}>

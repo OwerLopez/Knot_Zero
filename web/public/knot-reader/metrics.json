@@ -1,0 +1,34 @@
+{
+  "run": "2026-11-28T23:40:36.177477+00:00",
+  "seed": 20261128,
+  "width": 64,
+  "height": 192,
+  "places": 6,
+  "classes": 10,
+  "test_renders": 4530,
+  "test_quipus": 112,
+  "train_renders": 24000,
+  "exact_accuracy": 0.9896247240618101,
+  "digit_accuracy": 0.9982707873436351,
+  "majority_accuracy": 0.1022075055187638,
+  "gpu": "NVIDIA GeForce RTX 4060 Ti",
+  "epochs": 24,
+  "examples": [
+    {
+      "file": "sample-1.png",
+      "value": 3
+    },
+    {
+      "file": "sample-2.png",
+      "value": 10
+    },
+    {
+      "file": "sample-3.png",
+      "value": 100
+    },
+    {
+      "file": "sample-4.png",
+      "value": 1203
+    }
+  ]
+}

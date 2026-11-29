@@ -2,6 +2,7 @@ import InfoTip from './InfoTip'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadFichaCords } from '../lib/corpus'
 import { ruleFromResults } from '../lib/engine'
+import { runRules } from '../lib/rules'
 import { patternColors, type ColorMap } from '../lib/colors'
 import type { CordRow, Results } from '../lib/types'
 import Alignment from './Alignment'
@@ -52,6 +53,7 @@ export default function Story({ results, colors, onSelect }: { results: Results;
   const timer = useRef(0)
   const top = results.candidates[0]
   const rule = useMemo(() => ruleFromResults(results), [results])
+  const rules = runRules(results)
   const ref = results.controls.positive_reference
 
   useEffect(() => {
@@ -98,7 +100,7 @@ export default function Story({ results, colors, onSelect }: { results: Results;
     timer.current = chapters[i].start
     blocks.current[i]?.scrollIntoView({ block: 'start' })
   }
-  const corpusNull = results.corpus_null?.[Number(results.meta.config.compatible_score).toFixed(2)]
+  const corpusNull = results.corpus_null?.[rules.compatible.toFixed(2)]
   return <div className="page research-page story">
     <h2>Del archivo colonial al corpus <InfoTip label="Cómo recorrer la historia">
       <p>Recorrido de {duration} segundos. También puedes explorar los capítulos a tu ritmo.</p>
@@ -148,7 +150,7 @@ export default function Story({ results, colors, onSelect }: { results: Results;
         <p>Con la misma regla, el corpus publicado tiene {corpusNull.real} coincidencias y las permutaciones promedian {corpusNull.null_mean.toLocaleString('es-PE')}. La prueba mide similitud estructural bajo el nulo de cuerdas.</p>
       </InfoTip>}</h3>
       <p className="lead-line">Baraja las cuerdas y observa cómo cambia el puntaje.</p>
-      {!!topCords.length && <ShuffleLab cords={topCords} rule={rule} colors={colors} auto={playing && chapter === 3} />}
+      {!!topCords.length && <ShuffleLab cords={topCords} rule={rule} colors={colors} officialMixes={rules.nPerm} auto={playing && chapter === 3} />}
     </section>
   </div>
 }
