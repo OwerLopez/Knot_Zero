@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { lazy, Suspense, useEffect, useState } from 'react'
 const QuipuScene = lazy(() => import('./QuipuScene'))
 import QuipuDiagram from './QuipuDiagram'
@@ -6,6 +7,7 @@ import KnotReader from './KnotReader'
 import { GLOSSARY, SOURCES, TIMELINE } from '../lib/history'
 import type { ColorMap } from '../lib/colors'
 import { loadFichaCords, REFERENCE_ID } from '../lib/corpus'
+import { pct, runRules } from '../lib/rules'
 import type { FichaPayload, Results } from '../lib/types'
 
 function SignatureDiagram({ model }: { model: Record<string, number> }) {
@@ -60,19 +62,21 @@ export default function Home({
   const c = results.corpus
   const pa = results.controls.power_analysis
   const best = pa.grid.filter((g) => g.missing === 0).reduce((a, g) => (g.noise >= a.noise && g.recall >= 0.9 ? g : a), pa.grid[0])
+  const corpusNull = results.corpus_null?.[runRules(results).compatible.toFixed(2)]
+  const reference = results.controls.positive_reference
 
   return (
     <div className="home">
       <section className="hero">
         <div className="hero-text">
           <span className="hero-kicker">Hackatón Global del Quipu 2026, Cusco</span>
-          <h2>En 1549, los chupaychu respondieron con un quipu. ¿Quedan otros quipus con la misma estructura?</h2>
-          <p>
-            Ante los inspectores de la visita de 1549, los señores chupaychu y sus khipu-kamayuq detallaron cuánta gente
-            daban al Inca. Alejo Rojas propone que ese registro tenía dos bloques gemelos. KnotZero busca esa
-            arquitectura en {c.fichas_total} fichas de quipus arqueológicos y mide, barajando las cuerdas miles de veces,
-            si lo encontrado puede ser casualidad.
-          </p>
+          <h2>En 1549, los chupaychu respondieron con un quipu. ¿Quedan otros quipus con la misma estructura? <InfoTip label="Qué busca KnotZero" wide>
+            <p>Ante los inspectores de la visita de 1549, los señores chupaychu y sus khipu-kamayuq detallaron cuánta gente
+              daban al Inca. Alejo Rojas propone que ese registro tenía dos bloques gemelos. KnotZero busca esa
+              arquitectura en {c.fichas_total} fichas de quipus arqueológicos y mide, barajando las cuerdas miles de veces,
+              si lo encontrado puede ser casualidad.</p>
+          </InfoTip></h2>
+          <p className="lead-line">Buscamos la estructura de Huánuco en {c.fichas_total} fichas arqueológicas.</p>
           <div className="cta">
             <button className="primary" onClick={() => onExplore(top.ficha_id)}>Ver el hallazgo principal</button>
             <button onClick={() => onGo('historia')}>Ver el recorrido de 1549</button>
@@ -103,21 +107,25 @@ export default function Home({
       <section className="steps">
         <article>
           <span className="step">1</span>
-          <h3>El modelo</h3>
-          <p>
+          <h3>El modelo <InfoTip label="El modelo de Huánuco">
+            <p>
             En 1549 los chupachos declararon cuánta gente daban al Inca. El modelo de Alejo Rojas propone que ese registro
             se ordenó en dos bloques con la misma arquitectura.
-          </p>
+            </p>
+          </InfoTip></h3>
+          <p className="lead-line">Dos bloques de servicios con la misma arquitectura.</p>
           <SignatureDiagram model={results.motif.reference} />
         </article>
         <article>
           <span className="step">2</span>
-          <h3>La búsqueda</h3>
-          <p>
+          <h3>La búsqueda <InfoTip label="Qué compara QuipuBLAST">
+            <p>
             <b>QuipuBLAST</b> recorre cada ficha del corpus y busca cuatro grupos seguidos más un par de cuerdas que repitan
             esas <b>proporciones</b> (no los números exactos: un quipu puede contar decenas o miles). Los valores que faltan
             nunca se cuentan como cero.
-          </p>
+            </p>
+          </InfoTip></h3>
+          <p className="lead-line">QuipuBLAST compara las proporciones de las cuerdas agrupadas.</p>
           <ul className="facts">
             <li><b>{c.fichas_total}</b> fichas leídas</li>
             <li><b>{c.fichas_evaluables}</b> con estructura suficiente</li>
@@ -126,15 +134,15 @@ export default function Home({
         </article>
         <article>
           <span className="step">3</span>
-          <h3>La prueba</h3>
-          <p>
-            Para cada quipu barajamos sus cuerdas miles de veces. Comparamos el puntaje registrado con los obtenidos tras cada barajado.
-          </p>
+          <h3>La prueba <InfoTip label="Qué se compara al barajar">
+            <p>Para cada quipu barajamos sus cuerdas miles de veces. Comparamos el puntaje registrado con los obtenidos tras cada barajado.</p>
+          </InfoTip></h3>
+          <p className="lead-line">El puntaje real compite con el de las mezclas.</p>
           <ul className="facts">
             <li><b>{Math.round(best.recall * 100)} %</b> de Huánucos escondidos recuperados con {Math.round(best.noise * 100)} % de ruido</li>
-            <li><b>{Math.round(pa.false_positive_rate * 100)} %</b> de alarmas en {pa.n_calibration ?? pa.n_hosts} quipus barajados (lo esperado por diseño: 5 %)</li>
-            {results.corpus_null?.['0.60'] ? (
-              <li><b>{results.corpus_null['0.60'].real}</b> quipus cumplen la regla en el corpus real vs <b>{results.corpus_null['0.60'].null_mean}</b> en promedio (máx. {results.corpus_null['0.60'].null_max}) al barajarlo</li>
+            <li><b>{pct(pa.false_positive_rate)}</b> de alarmas en {pa.n_calibration ?? pa.n_hosts} quipus barajados (lo esperado por diseño: {pct(pa.alpha)})</li>
+            {corpusNull ? (
+              <li><b>{corpusNull.real}</b> quipus cumplen la regla en el corpus real vs <b>{corpusNull.null_mean}</b> en promedio (máx. {corpusNull.null_max}) al barajarlo</li>
             ) : (
               <li><b>{c.observed_p05}</b> señales vs <b>{c.expected_by_chance_p05}</b> esperadas por azar</li>
             )}
@@ -145,11 +153,13 @@ export default function Home({
       <section className="finding">
         <div>
           <span className="eyebrow">Hallazgo principal</span>
-          <h3>{top.quipu_id} · {top.okr_id} — {top.provenance}</h3>
-          <p>
-            Primer candidato de la corrida publicada. Su ventana permite comparar proporciones, orden y valores con el modelo
-            de Huánuco y revisar los resultados frente a los dos modelos nulos.
-          </p>
+          <h3>{top.quipu_id} · {top.okr_id} — {top.provenance} <InfoTip label="Cómo revisar el hallazgo">
+            <p>Primer candidato de la corrida publicada. Su ventana permite comparar proporciones, orden y valores con el modelo
+              de Huánuco y revisar los resultados frente a los dos modelos nulos.</p>
+            <p>Una coincidencia aporta evidencia de compatibilidad estructural. Traducir el quipu o determinar qué registraba requiere
+              evidencia independiente. El código, los datos derivados y las referencias son abiertos.</p>
+          </InfoTip></h3>
+          <p className="lead-line">Compara la primera ficha del ranking con el modelo de Huánuco.</p>
           <div className="compare-rows">
             <div><span>Huánuco (1549)</span><b>({results.motif.reference.A1} + {results.motif.reference.B1}) + {results.motif.reference.C1}</b><b>({results.motif.reference.A2} + {results.motif.reference.B2}) + {results.motif.reference.C2}</b></div>
             <div className="hl"><span>{top.quipu_id}</span>
@@ -158,12 +168,12 @@ export default function Home({
           </div>
           <div className="cta">
             <button className="primary" onClick={() => onExplore(top.ficha_id)}>Examinar la ficha</button>
-            <button onClick={() => onGo('ranking')}>Ver los 5 mejores</button>
+            <button onClick={() => onGo('ranking')}>Ver el ranking</button>
             <button onClick={() => onGo('validacion')}>Ver las pruebas de azar</button>
           </div>
         </div>
         <ul className="badges">
-          <li><span>Puntaje</span><b>{top.score.toFixed(2)}</b><small>Huánuco = 1.00</small></li>
+          <li><span>Puntaje</span><b>{top.score.toFixed(2)}</b><small>Huánuco = {reference.hit.score.toFixed(2)}</small></li>
           <li><span>E-value</span><b>{top.e_value.toFixed(2)}</b><small>quipus así esperados por azar</small></li>
           <li><span>Estabilidad</span><b>{Math.round(top.stability_top5 * 100)} %</b><small>sigue en el top 5 al cambiar parámetros</small></li>
         </ul>
@@ -171,24 +181,27 @@ export default function Home({
 
       <section className="lab-teaser" aria-labelledby="home-lab">
         <div>
-          <h3 id="home-lab">No sólo Huánuco: busca cualquier estructura</h3>
-          <p>
+          <h3 id="home-lab">No sólo Huánuco: busca cualquier estructura <InfoTip label="Qué puedes buscar">
+            <p>
             Arma un patrón de grupos (por ejemplo, las categorías locales 360 | 440 | 240 | 180 | 40 | 120) o copia el de cualquier
             quipu, y el laboratorio lo busca en las {results.corpus.fichas_total} fichas con su propia prueba contra el azar. El navegador
             y el pipeline en Python dan los mismos números.
-          </p>
+            </p>
+          </InfoTip></h3>
+          <p className="lead-line">Define un patrón o copia el de una ficha del corpus.</p>
         </div>
         <button className="primary" onClick={() => onGo('laboratorio')}>Abrir el laboratorio</button>
       </section>
 
       <section className="timeline" aria-labelledby="home-tl">
         <h3 id="home-tl">Del testimonio de 1549 al modelo</h3>
+        <p className="lead-line">Consulta cada hito junto a su fuente.</p>
         <ol>
           {TIMELINE.map((e, i) => (
             <li key={i}>
               <span className="year">{e.year}</span>
-              <span className="ttl">{e.title}</span>
-              <p>{e.fact.text}</p>
+              <span className="ttl">{e.title} <InfoTip label={e.title}><p>{e.fact.text}</p></InfoTip></span>
+              <p className="lead-line">{e.lead}</p>
               <cite>{SOURCES[e.fact.source].label}, {e.fact.locator}</cite>
             </li>
           ))}
@@ -198,15 +211,13 @@ export default function Home({
 
       <section className="glossary" aria-labelledby="gl">
         <h3 id="gl" className="section-title">Palabras que verás en KnotZero</h3>
+        <p className="lead-line">Consulta los términos del quipu y de la búsqueda.</p>
         <dl>
-          {GLOSSARY.map((g) => <div key={g.term}><dt>{g.term}</dt><dd>{g.plain}</dd></div>)}
+          {GLOSSARY.map((g) => <div key={g.term}><dt>{g.term} <InfoTip label={g.term}><p>{g.plain}</p></InfoTip></dt><dd className="lead-line">{g.lead}</dd></div>)}
         </dl>
       </section>
 
-      <p className="disclaimer">
-        Una coincidencia es evidencia de una estructura compatible, no una traducción del quipu ni una prueba de que registraba
-        lo mismo. Todo el código, los datos derivados y las referencias son abiertos.
-      </p>
+      <p className="lead-line disclaimer">La coincidencia mide similitud estructural.</p>
     </div>
   )
 }

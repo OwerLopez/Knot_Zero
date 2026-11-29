@@ -3,6 +3,8 @@ import { loadCorpusFichas, loadInventory } from '../lib/corpus'
 import { K_MAX, K_MIN, patternError, patternFromFicha, type Pattern, type Scale } from '../lib/structure'
 import type { StructEntry, StructEvent, StructRequest } from '../lib/structure.worker'
 import type { CordRow, Results } from '../lib/types'
+import { dec, runRules } from '../lib/rules'
+import InfoTip from './InfoTip'
 
 const num = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 3 })
 const fmtP = (p: number | null) => (p === null ? '…' : p < 0.001 ? '<0.001' : p.toFixed(3))
@@ -15,6 +17,8 @@ interface Preset { label: string; detail: string; targets: number[]; totalCord?:
 
 export default function StructureLab({ results, seed, onSelect }: { results: Results; seed?: LabSeed | null; onSelect: (id: string) => void }) {
   const ref = results.motif.reference
+  const rules = runRules(results)
+  const pCutoff = rules.diagnosticAlpha
   const presets: Preset[] = useMemo(() => [
     { label: 'Huánuco: cuatro bloques', detail: 'A₁ B₁ A₂ B₂ de la ficha QU1001', targets: [ref.A1, ref.B1, ref.A2, ref.B2] },
     { label: 'Huánuco: tramo local por categorías', detail: 'A₂ = 360 | 440 y B₂ = 240 | 180 | 40 | 120 (A. Rojas)', targets: [360, 440, 240, 180, 40, 120] },
@@ -82,7 +86,7 @@ export default function StructureLab({ results, seed, onSelect }: { results: Res
     }
     w.onerror = () => setState((s) => s && { ...s, progress: null, error: 'El motor del navegador no pudo completar la búsqueda.' })
     const fichas = Array.from(corpus).filter(([id]) => id !== origin?.id)
-    const req: StructRequest = { fichas, pattern, nPerm, seed: Number(results.meta.config.seed ?? 2026) }
+    const req: StructRequest = { fichas, pattern, nPerm, seed: rules.seed, pCutoff, qCutoff: rules.q }
     w.postMessage(req)
   }
   const dirty = () => { if (state) setState(null) }
@@ -90,22 +94,22 @@ export default function StructureLab({ results, seed, onSelect }: { results: Res
 
   const setTarget = (i: number, v: number) => { dirty(); setOrigin(null); setTargets((t) => t.map((x, j) => (j === i ? v : x))) }
   const final = state?.final
-  const excess = final ? final.observedP05 - final.expectedP05 : 0
+  const excess = final ? final.observed - final.expected : 0
 
   return (
     <div className="page lab-page">
       <div className="lab-head">
-        <h2>Laboratorio de estructuras</h2>
-        <p className="muted">
-          QuipuBLAST busca una sola forma: la de Huánuco. Aquí defines cualquier patrón de grupos, o copias el de otro quipu, y el
-          motor lo busca en las {results.corpus.fichas_total} fichas oficiales con las mismas reglas: un valor ausente no es cero, la lectura
-          va de izquierda a derecha y cada búsqueda trae su propia prueba contra el azar.
-        </p>
+        <h2>Laboratorio de estructuras <InfoTip label="Qué busca el laboratorio" wide>
+          <p>QuipuBLAST busca la estructura de Huánuco. Aquí puedes definir otro patrón de grupos o copiar el de otro quipu. El
+            motor lo busca en las {results.corpus.fichas_total} fichas oficiales: un valor ausente no es cero, la lectura va de izquierda
+            a derecha y cada búsqueda trae su propia prueba contra el azar.</p>
+        </InfoTip></h2>
+        <p className="lead-line">Arma o copia un patrón y ponlo a prueba en el corpus.</p>
       </div>
 
       <div className="lab-grid">
         <section className="lab-panel" aria-labelledby="lab-pattern">
-          <h3 id="lab-pattern">1. Arma el patrón</h3>
+          <h3 id="lab-pattern">Arma el patrón</h3>
           <div className="lab-presets">
             {presets.map((p) => (
               <button key={p.label} className={sameTargets(targets, p.targets) && !origin ? 'on' : ''}
@@ -135,7 +139,7 @@ export default function StructureLab({ results, seed, onSelect }: { results: Res
           <details className="lab-copy" open={!!seed}>
             <summary>Copiar el patrón de una ficha del corpus</summary>
             <div className="lab-copy-row">
-              <label>Ficha <input list="lab-fichas" value={copyId} onChange={(e) => setCopyId(e.target.value.trim())} placeholder="QU0477#1" /></label>
+              <label>Ficha <input list="lab-fichas" value={copyId} onChange={(e) => setCopyId(e.target.value.trim())} placeholder={results.candidates[0]?.ficha_id} /></label>
               <label>Desde el grupo <input type="number" min={1} value={copyStart} onChange={(e) => setCopyStart(e.target.valueAsNumber)} /></label>
               <label>Grupos <input type="number" min={K_MIN} max={K_MAX} value={copyK} onChange={(e) => setCopyK(e.target.valueAsNumber)} /></label>
               <button disabled={!corpus} onClick={() => { dirty(); copyFrom(copyId, copyStart, copyK) }}>Copiar sumas</button>
@@ -147,14 +151,15 @@ export default function StructureLab({ results, seed, onSelect }: { results: Res
         </section>
 
         <section className="lab-panel" aria-labelledby="lab-rules">
-          <h3 id="lab-rules">2. Elige cómo comparar</h3>
+          <h3 id="lab-rules">Elige cómo comparar <InfoTip label="Proporciones y valores exactos">
+            <p>Proporciones compara cuánto pesa cada grupo dentro de la ventana: 400 | 400 se parece a 40 | 40.</p>
+            <p>Valores exactos compara las sumas tal cual: 400 sólo se parece a valores cercanos a 400.</p>
+          </InfoTip></h3>
+          <p className="lead-line">Elige si deben coincidir las proporciones o las sumas.</p>
           <div className="seg-toggle" role="radiogroup" aria-label="Escala">
             <button role="radio" aria-checked={scale === 'proportion'} className={scale === 'proportion' ? 'on' : ''} onClick={() => { dirty(); setScale('proportion') }}>Proporciones</button>
             <button role="radio" aria-checked={scale === 'absolute'} className={scale === 'absolute' ? 'on' : ''} onClick={() => { dirty(); setScale('absolute') }}>Valores exactos</button>
           </div>
-          <p className="small muted">{scale === 'proportion'
-            ? 'Compara cuánto pesa cada grupo dentro de la ventana: 400 | 400 se parece a 40 | 40.'
-            : 'Compara las sumas tal cual: 400 sólo se parece a valores cercanos a 400.'}</p>
           <label className="lab-slider">Tolerancia <b>±{Math.round((Math.exp(sigma) - 1) * 100)} %</b>
             <input type="range" min={0.03} max={0.5} step={0.01} value={sigma} onChange={(e) => { dirty(); setSigma(+e.target.value) }} />
           </label>
@@ -171,7 +176,8 @@ export default function StructureLab({ results, seed, onSelect }: { results: Res
           )}
           <label className="lab-select">Mezclas por ficha para el nulo
             <select value={nPerm} onChange={(e) => { dirty(); setNPerm(+e.target.value) }}>
-              <option value={199}>199 (rápido)</option><option value={999}>999 (recomendado)</option><option value={4999}>4999 (como la corrida oficial)</option>
+              <option value={199}>{199} (rápido)</option><option value={999}>{999} (recomendado)</option>
+              {rules.nPerm !== 199 && rules.nPerm !== 999 && <option value={rules.nPerm}>{rules.nPerm} (como la corrida oficial)</option>}
             </select>
           </label>
           <button className="lab-run" disabled={!corpus || !!invalid || !!state?.progress} onClick={run}>
@@ -184,6 +190,14 @@ export default function StructureLab({ results, seed, onSelect }: { results: Res
 
       {state && (
         <section className="lab-results" aria-live="polite">
+          <h3>Resultados del patrón <InfoTip label="Cómo interpretar el puntaje y las mezclas" wide>
+            <p>Puntaje = similitud media de cada grupo con el patrón (log-gaussiana, tolerancia elegida) × completitud de la ventana.
+              «≥» indica una cota inferior porque el grupo tiene cuerdas sin valor. p = (1 + mezclas con puntaje ≥ observado) / (1 + {nPerm}).
+              q es la corrección de Benjamini–Hochberg sobre todas las fichas elegibles.</p>
+            <p>Un p bajo indica que el orden de las cuerdas de esa ficha reproduce el patrón mejor que el azar, sin implicar que el quipu
+              siga el modelo de Huánuco. El ranking oficial sigue siendo el de QuipuBLAST. Datos de Open Quipu Medium descargados en el navegador.</p>
+          </InfoTip></h3>
+          <p className="lead-line">Similitud con el patrón y resultados de las mezclas.</p>
           {state.error && <p role="alert">{state.error}</p>}
           {state.progress && (
             <div className="lab-progress" role="progressbar" aria-valuemin={0} aria-valuemax={state.progress[1]} aria-valuenow={state.progress[0]}>
@@ -194,20 +208,18 @@ export default function StructureLab({ results, seed, onSelect }: { results: Res
           {final && (
             <div className="kpis wide">
               <div><span>Fichas con una ventana elegible</span><b>{final.entries.length} de {final.examined}</b></div>
-              <div><span>Con p ≤ 0.05</span><b>{final.observedP05}</b></div>
-              <div><span>Esperadas por azar</span><b>{num.format(final.expectedP05)}</b></div>
-              <div><span>Sobreviven BH (q ≤ 0.10)</span><b>{final.significantQ10}</b></div>
+              <div><span>Con p ≤ {dec(pCutoff)}</span><b>{final.observed}</b></div>
+              <div><span>Esperadas por azar</span><b>{num.format(final.expected)}</b></div>
+              <div><span>Sobreviven BH (q ≤ {dec(rules.q)})</span><b>{final.significant}</b></div>
             </div>
           )}
           {final && (
             <p className="lab-verdict">
-              {final.significantQ10 > 0
-                ? `${final.significantQ10} ficha${final.significantQ10 === 1 ? '' : 's'} sostiene${final.significantQ10 === 1 ? '' : 'n'} este patrón después de corregir por comparaciones múltiples.`
-                : excess > Math.max(2, final.expectedP05 * 0.5)
-                  ? `Aparecen más fichas con p ≤ 0.05 que las esperadas por azar (${final.observedP05} frente a ${num.format(final.expectedP05)}), pero ninguna sobrevive la corrección por comparaciones múltiples.`
-                  : `Con este patrón no aparecen más fichas parecidas que las que daría el azar (${final.observedP05} frente a ${num.format(final.expectedP05)} esperadas).`}
-              {' '}Un p bajo dice que, en esa ficha, el orden de las cuerdas produce este patrón mejor que el azar; no dice que el quipu
-              siga el modelo de Huánuco. Es una exploración: el ranking oficial sigue siendo el de QuipuBLAST.
+              {final.significant > 0
+                ? `${final.significant} ficha${final.significant === 1 ? ' sostiene' : 's sostienen'} este patrón después de corregir por comparaciones múltiples.`
+                : excess > Math.max(2, final.expected * 0.5)
+                  ? `Aparecen más fichas con p ≤ ${dec(pCutoff)} que las esperadas por azar (${final.observed} frente a ${num.format(final.expected)}), pero ninguna supera la corrección por comparaciones múltiples.`
+                  : `Con este patrón no aparecen más fichas parecidas que las que daría el azar (${final.observed} frente a ${num.format(final.expected)} esperadas).`}
             </p>
           )}
           {!!state.entries.length && (
@@ -236,11 +248,6 @@ export default function StructureLab({ results, seed, onSelect }: { results: Res
               {show < state.entries.length && <button className="lab-more" onClick={() => setShow((n) => n + 50)}>Ver más fichas</button>}
             </div>
           )}
-          <p className="small muted">
-            Puntaje = similitud media de cada grupo con el patrón (log-gaussiana, tolerancia elegida) × completitud de la ventana.
-            «≥» = el grupo tiene cuerdas sin valor y su suma es una cota inferior. p = (1 + mezclas con puntaje ≥ observado) / (1 + {nPerm});
-            q = Benjamini–Hochberg sobre todas las fichas elegibles. Datos: Open Quipu Medium, descargados en este navegador.
-          </p>
         </section>
       )}
     </div>

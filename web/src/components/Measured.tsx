@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { useEffect, useMemo, useState } from 'react'
 import { Bounds, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
@@ -90,9 +91,10 @@ export default function Measured({ fichaId, colors }: { fichaId: string; colors:
   const yHigh = Math.max(0, ...placed.map((p) => p.y + (p.sign === 1 ? p.cord.length ?? 0 : 0)))
   const yLow = Math.min(0, ...placed.map((p) => p.y - (p.sign === -1 ? p.cord.length ?? 0 : 0)))
   return <section className="research-card">
-    <h2>Gemelo basado en mediciones · {record.okr_id}</h2>
-    <p>{measuredLengths}/{record.cords.length} cuerdas con longitud positiva · {positionedGroups} grupos de nudos con posición registrada</p>
-    <p className="muted">Centímetros de la ficha arqueológica. Cuando solo existe un intervalo de anclaje se marca su tramo en ámbar. La separación en profundidad y la forma de los marcadores facilitan la lectura. Las cuerdas sin datos de ubicación quedan en el inventario.</p>
+    <h2>Gemelo basado en mediciones · {record.okr_id} <InfoTip label="Cómo interpretar las medidas" wide>
+      <p>Centímetros de la ficha arqueológica. Cuando solo existe un intervalo de anclaje se marca su tramo en ámbar. La separación en profundidad y la forma de los marcadores facilitan la lectura. Las cuerdas sin datos de ubicación quedan en el inventario.</p>
+    </InfoTip></h2>
+    <p className="lead-line">{measuredLengths}/{record.cords.length} cuerdas con longitud positiva · {positionedGroups} grupos de nudos con posición registrada</p>
     <div className="research-actions">
       {record.primaries.length > 1 && <label>Cordón principal <select value={root?.id} onChange={(e) => setRootId(+e.target.value)}>
         {record.primaries.map((r) => <option key={r.id} value={r.id}>{r.id}</option>)}

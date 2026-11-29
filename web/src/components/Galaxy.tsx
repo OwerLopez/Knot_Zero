@@ -2,6 +2,8 @@ import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { Html, Line, OrbitControls } from '@react-three/drei'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { pct } from '../lib/rules'
+import InfoTip from './InfoTip'
 
 export interface GalaxyPoint {
   ficha_id: string
@@ -25,6 +27,7 @@ interface Evaluation {
 export interface GalaxyData {
   meta: {
     model: string; final: { loss: number; value_mae: number; color_acc: number }; train_seconds: number; device: string
+    config?: { mask_prob?: number }
     evaluation?: Evaluation
     agreement_with_quipublast?: { spearman_sim_vs_score: number; spearman_p: number; n: number; top25_overlap: number } | null
   }
@@ -108,6 +111,7 @@ export default function Galaxy({ onSelect }: { onSelect: (fichaId: string) => vo
   if (!data) return <div className="center" role="status">Cargando la galaxia Quipu2Vec…</div>
   const ev = data.meta.evaluation
   const ag = data.meta.agreement_with_quipublast
+  const mask = data.meta.config?.mask_prob
   const toggle = (k: string) => setHidden((h) => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n })
   return (
     <div className="galaxy">
@@ -153,13 +157,13 @@ export default function Galaxy({ onSelect }: { onSelect: (fichaId: string) => vo
         </div>
       </div>
       <aside className="panel">
-        <h2>Galaxia de quipus</h2>
-        <div className="galaxy-help">
-          <div><b className="n">1</b><span><b>Cada esfera es una ficha</b> del corpus ({data.points.length} en total). Su tamaño crece con el número de cuerdas.</span></div>
-          <div><b className="n">2</b><span><b>La distancia es parecido.</b> Una red neuronal (Quipu2Vec) leyó sólo la secuencia de valores, colores y grupos de cada quipu, sin saber nada de Huánuco, y acercó los que tienen estructura parecida. Los ejes no tienen unidades.</span></div>
-          <div><b className="n">3</b><span><b>El color es el veredicto de QuipuBLAST</b>, el método estadístico. Así se ve si la IA y la estadística coinciden.</span></div>
-          <div><b className="n">4</b><span><b>Las líneas doradas</b> unen a Huánuco con sus {N_NEIGHBORS} vecinos más cercanos según la IA.</span></div>
-        </div>
+        <h2>Galaxia de quipus <InfoTip label="Cómo leer la galaxia" wide>
+          <p><b>Cada esfera es una ficha</b> del corpus ({data.points.length} en total). Su tamaño crece con el número de cuerdas.</p>
+          <p><b>La distancia es parecido.</b> Una red neuronal (Quipu2Vec) leyó sólo la secuencia de valores, colores y grupos de cada quipu, sin saber nada de Huánuco, y acercó los que tienen estructura parecida. Los ejes no tienen unidades.</p>
+          <p><b>El color es el veredicto de QuipuBLAST</b>, el método estadístico. Así se ve si la IA y la estadística coinciden.</p>
+          <p><b>Las líneas doradas</b> unen a Huánuco con sus {N_NEIGHBORS} vecinos más cercanos según la IA.</p>
+        </InfoTip></h2>
+        <p className="lead-line">La cercanía entre esferas muestra el parecido según Quipu2Vec.</p>
         <div className="filter-chips" role="group" aria-label="Mostrar u ocultar por veredicto">
           {Object.entries(STATUS).map(([k, s]) => (
             <button key={k} className={hidden.has(k) ? 'off' : ''} aria-pressed={!hidden.has(k)} onClick={() => toggle(k)}>
@@ -168,26 +172,25 @@ export default function Galaxy({ onSelect }: { onSelect: (fichaId: string) => vo
           ))}
         </div>
 
-        <h3>¿Qué tan bien aprendió la IA?</h3>
+        <h3>¿Qué tan bien aprendió la IA? <InfoTip label="Cómo se evaluó Quipu2Vec" wide>
+          {ev ? <>
+            <p>Se ocultó {mask === undefined ? 'parte de las cuerdas' : `el ${pct(mask)} de las cuerdas`} de {ev.heldout_fichas} fichas que la red nunca vio al entrenar, y se le pidió reconstruirlas.</p>
+            <p>Las líneas base son adivinar siempre el valor mediano y el color más común. La IA es una señal secundaria: el ranking
+              oficial lo decide QuipuBLAST con sus pruebas de azar.</p>
+          </> : <p>Ejecuta «knotzero embed» para obtener la evaluación con fichas reservadas.</p>}
+        </InfoTip></h3>
         {ev ? (
           <>
-            <p className="muted small">
-              Se ocultó el 15 % de las cuerdas de {ev.heldout_fichas} fichas que la red nunca vio al entrenar, y se le pidió reconstruirlas.
-            </p>
+            <p className="lead-line">Reconstrucción de valores y colores en fichas reservadas.</p>
             <div className="kpis">
               <div><span>Error de valor (log)</span><b>{ev.value_mae.toFixed(2)}</b><small className="muted"> vs {ev.value_mae_baseline_median.toFixed(2)} al azar</small></div>
               <div><span>Acierto de color</span><b>{Math.round(ev.color_acc * 100)} %</b><small className="muted"> vs {Math.round(ev.color_acc_baseline_majority * 100)} %</small></div>
               {ag && <div><span>Acuerdo con QuipuBLAST</span><b>ρ {ag.spearman_sim_vs_score.toFixed(2)}</b><small className="muted"> {ag.top25_overlap}/25 vecinos en el top 25</small></div>}
             </div>
-            <p className="muted small">
-              Las líneas base son adivinar siempre el valor mediano y el color más común. La IA es una señal secundaria: el ranking
-              oficial lo decide QuipuBLAST con sus pruebas de azar.
-            </p>
           </>
         ) : (
-          <p className="muted small">
+          <p className="lead-line">
             Métricas de entrenamiento: error de valor {data.meta.final.value_mae.toFixed(2)}, acierto de color {Math.round(data.meta.final.color_acc * 100)} %.
-            Ejecuta «knotzero embed» para obtener la evaluación con fichas reservadas.
           </p>
         )}
 

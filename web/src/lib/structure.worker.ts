@@ -4,18 +4,18 @@ import {
 } from './structure'
 import type { CordRow } from './types'
 
-export interface StructRequest { fichas: [string, CordRow[]][]; pattern: Pattern; nPerm: number; seed: number }
+export interface StructRequest { fichas: [string, CordRow[]][]; pattern: Pattern; nPerm: number; seed: number; pCutoff: number; qCutoff: number }
 export interface StructEntry { id: string; hit: StructHit; p: number | null; q: number | null }
 export type StructEvent =
   | { kind: 'ranked'; entries: StructEntry[]; examined: number }
   | { kind: 'progress'; done: number; total: number }
-  | { kind: 'final'; entries: StructEntry[]; examined: number; nPerm: number; observedP05: number; expectedP05: number; significantQ10: number }
+  | { kind: 'final'; entries: StructEntry[]; examined: number; nPerm: number; observed: number; expected: number; significant: number }
   | { kind: 'error'; message: string }
 
 const send = (e: StructEvent) => self.postMessage(e)
 
 self.addEventListener('message', (event: MessageEvent<StructRequest>) => {
-  const { fichas, pattern, nPerm, seed } = event.data
+  const { fichas, pattern, nPerm, seed, pCutoff, qCutoff } = event.data
   void (async () => {
     const err = patternError(pattern)
     if (err) throw new Error(err)
@@ -36,9 +36,9 @@ self.addEventListener('message', (event: MessageEvent<StructRequest>) => {
     const entries = scored.map(({ id, hit }, i) => ({ id, hit, p: ps[i], q: qs[i] }))
     send({
       kind: 'final', entries, examined: fichas.length, nPerm,
-      observedP05: ps.filter((p) => p <= 0.05).length,
-      expectedP05: Math.round(0.05 * ps.length * 10) / 10,
-      significantQ10: qs.filter((q) => q <= 0.1).length,
+      observed: ps.filter((p) => p <= pCutoff).length,
+      expected: Math.round(pCutoff * ps.length * 10) / 10,
+      significant: qs.filter((q) => q <= qCutoff).length,
     })
   })().catch((error: unknown) => send({ kind: 'error', message: error instanceof Error ? error.message : String(error) }))
 })

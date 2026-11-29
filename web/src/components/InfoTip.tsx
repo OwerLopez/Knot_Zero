@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom'
 export default function InfoTip({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
-  const [pos, setPos] = useState<{ top: number; left: number; above: boolean } | null>(null)
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number; above: boolean } | null>(null)
   const btn = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -20,8 +20,16 @@ export default function InfoTip({ label, children, wide = false }: { label: stri
     if (!b) return
     const width = Math.min(wide ? 460 : 340, window.innerWidth - 24)
     const left = Math.max(12, Math.min(b.left + b.width / 2 - width / 2, window.innerWidth - width - 12))
-    const above = b.bottom + 220 > window.innerHeight && b.top > 240
-    setPos({ top: above ? b.top - 8 : b.bottom + 8, left, above })
+    const spaceAbove = b.top - 20
+    const spaceBelow = window.innerHeight - b.bottom - 20
+    const above = spaceBelow < 240 && spaceAbove > spaceBelow
+    setPos({
+      top: above ? b.top - 8 : b.bottom + 8,
+      left,
+      width,
+      maxHeight: Math.max(0, above ? spaceAbove : spaceBelow),
+      above,
+    })
   }, [wide])
 
   useLayoutEffect(() => { if (open) place() }, [open, place])
@@ -46,7 +54,10 @@ export default function InfoTip({ label, children, wide = false }: { label: stri
   useEffect(() => () => clearTimeout(hideTimer.current), [])
 
   const show = () => { clearTimeout(hideTimer.current); setOpen(true) }
-  const hide = () => { if (!pinned) hideTimer.current = setTimeout(() => setOpen(false), 120) }
+  const hide = () => {
+    clearTimeout(hideTimer.current)
+    if (!pinned) hideTimer.current = setTimeout(() => setOpen(false), 120)
+  }
 
   return (
     <>
@@ -54,7 +65,12 @@ export default function InfoTip({ label, children, wide = false }: { label: stri
         aria-describedby={open ? id : undefined}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') show() }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') hide() }}
         onFocus={show} onBlur={hide}
-        onClick={(e) => { e.stopPropagation(); if (open && pinned) { setOpen(false); setPinned(false) } else { setOpen(true); setPinned(true) } }}>
+        onClick={(e) => {
+          e.stopPropagation()
+          clearTimeout(hideTimer.current)
+          setOpen(!pinned)
+          setPinned(!pinned)
+        }}>
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
           <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.4" />
           <circle cx="8" cy="4.9" r="1" fill="currentColor" />
@@ -63,7 +79,7 @@ export default function InfoTip({ label, children, wide = false }: { label: stri
       </button>
       {open && pos && createPortal(
         <div ref={pop} id={id} role="tooltip" className={`infotip-pop ${pos.above ? 'above' : ''}`}
-          style={{ top: pos.top, left: pos.left, width: Math.min(wide ? 460 : 340, window.innerWidth - 24) }}
+          style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
           onPointerEnter={show} onPointerLeave={hide}>
           <b>{label}</b>
           <div>{children}</div>

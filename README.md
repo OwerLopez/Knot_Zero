@@ -351,6 +351,12 @@ resultados y la revisión de cada módulo son del equipo, que puede explicarlos 
 vivo. Ningún resultado numérico del ranking es producido por un modelo de lenguaje: todos salen del
 motor determinista y reproducible de este repositorio.
 
+Gemini también redacta las lecturas etnohistóricas a partir de la ficha y de páginas de Alejo Rojas y
+John V. Murra. El contrato de publicación exige una pregunta de investigación, citas verificables de
+ambos autores y texto sin cifras. `scripts/precompute_readings.py` reanuda las lecturas publicadas en
+`web/public/data/readings.json`. Para las fichas pendientes, la web solicita la misma lectura a la
+función en vivo si hay un proveedor disponible. Las lecturas requieren revisión experta.
+
 ## Créditos y licencia
 
 * Datos: [Open Quipu](https://github.com/open-quipu/quipus) (MIT), basado en

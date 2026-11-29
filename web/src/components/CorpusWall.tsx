@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { useEffect, useMemo, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { Color } from 'three'
@@ -110,8 +111,10 @@ export default function CorpusWall({ results, colors, onSelect, auto = false }: 
   const shown = tiles.find((tile) => tile.inventory.id === selected)
   const hits = tiles.slice(0, cursor).filter((tile) => (tile.candidate?.score ?? -1) >= minimum)
   return <section className={auto ? 'research-card' : 'page research-page'}>
-    <h2>Muro del corpus</h2>
-    <p className="muted">Una miniatura esquemática por entrada del inventario. Los trazos usan el orden, color y valores de Medium. Los registros sin colgantes analizables se indican con una raya. El recorrido reproduce la corrida publicada.</p>
+    <h2>Muro del corpus <InfoTip label="Cómo se dibuja el muro">
+      <p>Una miniatura esquemática por entrada del inventario. Los trazos usan el orden, color y valores de Medium. Los registros sin colgantes analizables se indican con una raya. El recorrido reproduce la corrida publicada.</p>
+    </InfoTip></h2>
+    <p className="lead-line">Recorre las fichas en miniatura y abre una para examinarla.</p>
     {error ? <p role="alert">{error}</p> : !tiles.length ? <p role="status">Descargando inventario y cuerdas oficiales…</p> : <>
       <div className="research-actions">
         <button onClick={() => { setCursor(0); setRunning(true) }}>Escanear inventario</button>

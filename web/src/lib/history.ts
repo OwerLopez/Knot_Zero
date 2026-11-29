@@ -40,35 +40,41 @@ export type SourceKey = keyof typeof SOURCES
 
 export interface Fact { text: string; source: SourceKey; locator: string }
 
-export const TIMELINE: { year: string; title: string; fact: Fact }[] = [
+export const TIMELINE: { year: string; title: string; lead: string; fact: Fact }[] = [
   {
     year: '1532',
     title: 'Invasión europea',
+    lead: 'Murra recurre a testigos del periodo anterior.',
     fact: { text: 'Murra sitúa la invasión europea de los Andes en 1532 y usa a informantes que fueron adultos antes de esa fecha.', source: 'murra', locator: 'pp. 77-78' },
   },
   {
     year: '1542',
     title: 'Fundación de León de Huánuco',
+    lead: 'La resistencia retrasa la ocupación del valle.',
     fact: { text: 'En la cuenca del Pillkumayu (hoy Huallaga) la resistencia detuvo la penetración europea casi diez años; en 1542 se fundó León de Huánuco.', source: 'murra', locator: 'p. 78' },
   },
   {
     year: '1549',
     title: 'Visita general de La Gasca',
+    lead: 'Los inspectores consultan a señores y especialistas del quipu.',
     fact: { text: 'La provisión de Lima ordenó la primera visita general: 72 equipos de inspectores. Para responder, acudieron a los señores locales y a sus khipu-kamayuq.', source: 'murra', locator: 'pp. 78-79' },
   },
   {
     year: '1549',
     title: 'El testimonio chupaychu',
+    lead: 'El testimonio describe la organización del valle.',
     fact: { text: 'Los chupaychu, principal grupo étnico del valle del Huallaga, se describen como 4 waranqa: unas 4 000 unidades domésticas.', source: 'murra', locator: 'p. 79' },
   },
   {
     year: '1983',
     title: 'Murra lee el protocolo cuerda por cuerda',
+    lead: 'La transcripción distingue servicios y cuerdas.',
     fact: { text: 'Murra transcribe el testimonio como 26 cuerdas y advierte que todavía no podemos leer las etnocategorías de los khipu.', source: 'murra', locator: 'pp. 79-82' },
   },
   {
     year: '2026',
     title: 'Modelo de Alejo Rojas',
+    lead: 'El protocolo distingue servicios estatales y locales.',
     fact: { text: 'Rojas propone un protocolo de dos bloques: estatal (800 + 700) + 500 = 2000 y local (800 + 580) + 500 = 1880.', source: 'rojas', locator: 'diapositivas 5 y 7' },
   },
 ]
@@ -161,15 +167,15 @@ export const ROJAS_ANSWERS: { topic: string; answer: string; applied: string }[]
     applied: 'El cotejo muestra que las dos cuerdas GG de 40 suman los 80 cargadores y que la guarda de las mujeres del Inca no tiene cuerda en la ficha.' },
 ]
 
-export const GLOSSARY: { term: string; plain: string }[] = [
-  { term: 'Quipu (khipu)', plain: 'Registro inca hecho con cuerdas y nudos. Guardaba cantidades (y quizá otra información) en base 10.' },
-  { term: 'Cuerda colgante', plain: 'Cada cuerda que cuelga de la cuerda principal. En las fichas se numera por su orden registrado.' },
-  { term: 'Subsidiaria', plain: 'Cuerda atada a otra colgante, como una nota al margen.' },
-  { term: 'Ficha', plain: 'El registro de un quipu en el inventario (QU… en Open Quipu, KH… en el Open Khipu Repository).' },
-  { term: 'Valor ausente', plain: 'La cuerda existe pero su valor no se conservó o no se registró. Nunca se cuenta como cero.' },
-  { term: 'Puntaje', plain: 'Qué tanto se parecen las proporciones de una ventana del quipu a las de Huánuco (1 = idénticas).' },
-  { term: 'Valor p', plain: 'Si se barajan las cuerdas, ¿con qué frecuencia el azar da un parecido igual o mayor? Más pequeño = menos probable que sea casualidad.' },
-  { term: 'q (BH)', plain: 'El valor p corregido porque se revisaron cientos de quipus a la vez (Benjamini-Hochberg).' },
-  { term: 'E-value', plain: 'Cuántos quipus con un parecido así esperaríamos encontrar por azar en todo el corpus.' },
-  { term: 'Barajar', plain: 'Mezclar el orden de las cuerdas de un mismo quipu para ver qué parecido produce el azar.' },
+export const GLOSSARY: { term: string; lead: string; plain: string }[] = [
+  { term: 'Quipu (khipu)', lead: 'Registro de cuerdas y nudos.', plain: 'Registro inca hecho con cuerdas y nudos. Guardaba cantidades (y quizá otra información) en base 10.' },
+  { term: 'Cuerda colgante', lead: 'Cuerda suspendida de la principal.', plain: 'Cada cuerda que cuelga de la cuerda principal. En las fichas se numera por su orden registrado.' },
+  { term: 'Subsidiaria', lead: 'Cuerda unida a una colgante.', plain: 'Cuerda atada a otra colgante, como una nota al margen.' },
+  { term: 'Ficha', lead: 'Entrada en el inventario.', plain: 'El registro de un quipu en el inventario (QU… en Open Quipu, KH… en el Open Khipu Repository).' },
+  { term: 'Valor ausente', lead: 'Valor desconocido de una cuerda.', plain: 'La cuerda existe pero su valor no se conservó o no se registró. Nunca se cuenta como cero.' },
+  { term: 'Puntaje', lead: 'Similitud con Huánuco.', plain: 'Qué tanto se parecen las proporciones de una ventana del quipu a las de Huánuco (1 = idénticas).' },
+  { term: 'Valor p', lead: 'Frecuencia de igualar el parecido al barajar.', plain: 'Si se barajan las cuerdas, ¿con qué frecuencia el azar da un parecido igual o mayor? Más pequeño = menos probable que sea casualidad.' },
+  { term: 'q (BH)', lead: 'Corrección por comparar muchas fichas.', plain: 'El valor p corregido porque se revisaron cientos de quipus a la vez (Benjamini-Hochberg).' },
+  { term: 'E-value', lead: 'Coincidencias esperadas por azar.', plain: 'Cuántos quipus con un parecido así esperaríamos encontrar por azar en todo el corpus.' },
+  { term: 'Barajar', lead: 'Cambiar el orden para probar el azar.', plain: 'Mezclar el orden de las cuerdas de un mismo quipu para ver qué parecido produce el azar.' },
 ]

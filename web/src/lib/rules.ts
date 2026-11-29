@@ -6,6 +6,7 @@ import type { Results } from './types'
 
 export interface RunRules {
   compatible: number; strong: number; q: number; pGroups: number; specificity: number
+  diagnosticAlpha: number
   decoys: number; nPerm: number; nPermGroups: number; horizon: number; minCompleteness: number; seed: number
 }
 
@@ -20,6 +21,7 @@ export function runRules(results: Results): RunRules {
     compatible: num(c.compatible_score, 'compatible_score'), strong: num(c.strong_score, 'strong_score'),
     q: num(c.q_threshold, 'q_threshold'), pGroups: num(c.p_groups_threshold, 'p_groups_threshold'),
     specificity: num(c.specificity_threshold, 'specificity_threshold'), decoys: num(c.n_decoys, 'n_decoys'),
+    diagnosticAlpha: num(results.controls.power_analysis.alpha, 'controls.power_analysis.alpha'),
     nPerm: num(c.n_perm, 'n_perm'), nPermGroups: num(c.n_perm_groups, 'n_perm_groups'),
     horizon: num(c.params?.c_horizon, 'c_horizon'), minCompleteness: num(c.params?.min_completeness, 'min_completeness'),
     seed: num(c.seed, 'seed'),

@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { useEffect, useMemo, useState } from 'react'
 import type { Results } from '../lib/types'
 
@@ -94,8 +95,10 @@ export default function Tawantinsuyu({ results, onSelect }: { results: Results; 
   const node = data?.nodes.find((n) => n.properties.OBJECTID === active)
   const current = active === 'paracas' ? 'Paracas' : node?.properties.nodnomb
   return <div className="page research-page">
-    <h2>Mapa del Tawantinsuyu</h2>
-    <p className="muted">Tramos cartografiados del Qhapaq Ñan y referencias de procedencia. Los puntos de catálogo pueden representar una región. Huánuco Pampa aporta contexto histórico a la réplica moderna. Los bordes de fondo, cuando están disponibles, son actuales.</p>
+    <h2>Mapa del Tawantinsuyu <InfoTip label="Qué representa el mapa">
+      <p>Tramos cartografiados del Qhapaq Ñan y referencias de procedencia. Los puntos de catálogo pueden representar una región. Huánuco Pampa aporta contexto histórico a la réplica moderna. Los bordes de fondo, cuando están disponibles, son actuales.</p>
+    </InfoTip></h2>
+    <p className="lead-line">Explora el Qhapaq Ñan y las referencias de procedencia.</p>
     {error && <p role="alert">{error} <button onClick={() => { setError(''); setAttempt((n) => n + 1) }}>Reintentar</button></p>}
     {!error && !data && <p role="status">Cargando el geoservicio del Ministerio de Cultura…</p>}
     {data && <div className="research-map">

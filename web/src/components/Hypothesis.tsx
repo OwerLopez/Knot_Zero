@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { useEffect, useMemo, useState } from 'react'
 import { loadCorpusFichas } from '../lib/corpus'
 import { ruleFromResults } from '../lib/engine'
@@ -44,8 +45,10 @@ export default function Hypothesis({ results, onSelect }: { results: Results; on
 
   const update = (action: () => void) => { setData(null); setError(''); action() }
   return <div className="page research-page">
-    <h2>Diseña tu hipótesis</h2>
-    <p className="muted">Recalcula el puntaje de cada ficha en este navegador. El orden de este experimento se basa en similitud. Los p y q de la corrida oficial requieren recalcular sus propios nulos.</p>
+    <h2>Diseña tu hipótesis <InfoTip label="Qué recalcula el navegador">
+      <p>Recalcula el puntaje de cada ficha en este navegador. El orden de este experimento se basa en similitud. Los p y q de la corrida oficial requieren recalcular sus propios nulos.</p>
+    </InfoTip></h2>
+    <p className="lead-line">Compara las fichas con tu hipótesis de proporciones o cantidades.</p>
     <div className="research-card hypothesis-controls">
       <label>Tolerancia logarítmica <strong>{fmt.format(sigma)}</strong>
         <input type="range" min={0.01} max={0.5} step={0.01} value={sigma} onChange={(e) => update(() => setSigma(+e.target.value))} />

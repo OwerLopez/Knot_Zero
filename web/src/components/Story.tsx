@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadFichaCords } from '../lib/corpus'
 import { ruleFromResults } from '../lib/engine'
@@ -99,8 +100,10 @@ export default function Story({ results, colors, onSelect }: { results: Results;
   }
   const corpusNull = results.corpus_null?.[Number(results.meta.config.compatible_score).toFixed(2)]
   return <div className="page research-page story">
-    <h2>Del archivo colonial al corpus</h2>
-    <p className="muted">Recorrido de 90 segundos. También puedes explorar los capítulos a tu ritmo.</p>
+    <h2>Del archivo colonial al corpus <InfoTip label="Cómo recorrer la historia">
+      <p>Recorrido de {duration} segundos. También puedes explorar los capítulos a tu ritmo.</p>
+    </InfoTip></h2>
+    <p className="lead-line">Reproduce la historia o elige un capítulo.</p>
     <div className="research-card story-controls">
       <div className="research-actions">
         <button onClick={() => { if (timer.current >= duration) { timer.current = 0; setElapsed(0) }; setPlaying(!playing) }}>
@@ -114,13 +117,17 @@ export default function Story({ results, colors, onSelect }: { results: Results;
     {error && <p role="alert">{error}</p>}
     <section ref={(el) => { blocks.current[0] = el }} className="story-chapter">
       <p className="story-year">1549</p>
-      <h3>Los servicios que registró la visita</h3>
-      <p>Los testimonios de los chupaychos distinguen servicios prestados fuera de su territorio, como construir y sembrar en Cuzco, de los servicios locales. El texto conserva una lectura colonial del registro.</p>
+      <h3>Los servicios que registró la visita <InfoTip label="Qué conserva el testimonio">
+        <p>Los testimonios de los chupaychos distinguen servicios prestados fuera de su territorio, como construir y sembrar en Cuzco, de los servicios locales. El texto conserva una lectura colonial del registro.</p>
+      </InfoTip></h3>
+      <p className="lead-line">La visita distingue los servicios fuera del territorio de los locales.</p>
       <a href={VISITA}>Consultar la transcripción de la visita</a>
     </section>
     <section ref={(el) => { blocks.current[1] = el }} className="story-chapter">
-      <h3>Rojas propone dos bloques</h3>
-      <p>En la ficha de la réplica QU1001, las sumas son {results.motif.reference.block_state.toLocaleString('es-PE')} y {results.motif.reference.block_local.toLocaleString('es-PE')}. Las marcas animadas representan el valor decimal registrado mediante un esquema visual.</p>
+      <h3>Rojas propone dos bloques <InfoTip label="Cómo se lee la réplica">
+        <p>En la ficha de la réplica QU1001, las sumas son {results.motif.reference.block_state.toLocaleString('es-PE')} y {results.motif.reference.block_local.toLocaleString('es-PE')}. Las marcas animadas representan el valor decimal registrado mediante un esquema visual.</p>
+      </InfoTip></h3>
+      <p className="lead-line">El tejido animado muestra los valores de la réplica.</p>
       {!!reference.length && <Weave cords={reference} progress={playing ? Math.min(1, Math.max(0, (elapsed - chapters[1].start) / (chapters[2].start - chapters[1].start))) : 1} colors={colors} />}
       <a href={ROJAS + '#page=7'}>Ver el modelo de Rojas</a>
     </section>
@@ -128,15 +135,19 @@ export default function Story({ results, colors, onSelect }: { results: Results;
       <h3>El orden de las cuerdas deja una señal</h3>
       <CorpusWall key={playing && chapter === 2 ? 'active' : 'manual'} results={results} colors={colors} onSelect={onSelect} auto={playing && chapter === 2} />
       <div className={chapter === 2 ? 'story-finding active' : 'story-finding'}>
-        <h4>{top.quipu_id} · {top.okr_id} · {top.provenance ?? 'procedencia sin registrar'}</h4>
-        <p>Primer candidato de la corrida. Puntaje {top.score.toLocaleString('es-PE', { maximumFractionDigits: 3 })}.</p>
+        <h4>{top.quipu_id} · {top.okr_id} · {top.provenance ?? 'procedencia sin registrar'} <InfoTip label="Posición en la corrida">
+          <p>Primer candidato de la corrida. Puntaje {top.score.toLocaleString('es-PE', { maximumFractionDigits: 3 })}.</p>
+        </InfoTip></h4>
+        <p className="lead-line">Puntaje {top.score.toLocaleString('es-PE', { maximumFractionDigits: 3 })}.</p>
         <button onClick={() => onSelect(top.ficha_id)}>Examinar la evidencia</button>
       </div>
       <Alignment reference={ref.hit} candidate={top.hit} label={top.quipu_id} />
     </section>
     <section ref={(el) => { blocks.current[3] = el }} className="story-chapter">
-      <h3>¿Qué pasa cuando se destruye el orden?</h3>
-      {corpusNull && <p>Con la misma regla, el corpus publicado tiene {corpusNull.real} coincidencias y las permutaciones promedian {corpusNull.null_mean.toLocaleString('es-PE')}. La prueba mide similitud estructural bajo el nulo de cuerdas.</p>}
+      <h3>¿Qué pasa cuando se destruye el orden? {corpusNull && <InfoTip label="Qué mide la mezcla">
+        <p>Con la misma regla, el corpus publicado tiene {corpusNull.real} coincidencias y las permutaciones promedian {corpusNull.null_mean.toLocaleString('es-PE')}. La prueba mide similitud estructural bajo el nulo de cuerdas.</p>
+      </InfoTip>}</h3>
+      <p className="lead-line">Baraja las cuerdas y observa cómo cambia el puntaje.</p>
       {!!topCords.length && <ShuffleLab cords={topCords} rule={rule} colors={colors} auto={playing && chapter === 3} />}
     </section>
   </div>

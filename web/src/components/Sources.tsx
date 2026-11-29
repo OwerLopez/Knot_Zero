@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { CONCORDANCE, ROJAS_ANSWERS, SOURCES, TIMELINE } from '../lib/history'
 import { ROLE_COLORS } from '../lib/colors'
 import type { Results } from '../lib/types'
@@ -25,11 +26,13 @@ export default function Sources({ results }: { results: Results }) {
   const sum = (g: string) => CONCORDANCE.filter((r) => r.group === g).reduce((a, r) => a + (r.ficha ?? 0), 0)
   return (
     <div className="page">
-      <h2>Fuentes y cotejo</h2>
-      <p className="lead muted">
+      <h2>Fuentes y cotejo <InfoTip label="Qué puedes comprobar">
+        <p>
         Todo lo que muestra KnotZero se puede comprobar. Aquí están las fuentes históricas con su página, la ficha oficial
         de Huánuco cotejada cuerda por cuerda con Rojas y con Murra, y la huella digital de cada archivo descargado.
-      </p>
+        </p>
+      </InfoTip></h2>
+      <p className="lead-line">Consulta las fuentes históricas, la ficha y las huellas de los archivos.</p>
 
       <section className="timeline" aria-labelledby="tl">
         <h3 id="tl" className="section-title">Del testimonio de 1549 al modelo</h3>
@@ -37,24 +40,26 @@ export default function Sources({ results }: { results: Results }) {
           {TIMELINE.map((e, i) => (
             <li key={i}>
               <span className="year">{e.year}</span>
-              <span className="ttl">{e.title}</span>
-              <p>{e.fact.text}</p>
+              <span className="ttl">{e.title} <InfoTip label={e.title}><p>{e.fact.text}</p></InfoTip></span>
+              <p className="lead-line">{e.lead}</p>
               <cite>{SOURCES[e.fact.source].label}, {e.fact.locator}</cite>
             </li>
           ))}
         </ol>
       </section>
 
-      <h3 className="section-title" style={{ marginTop: 40 }}>La ficha de Huánuco, cuerda por cuerda</h3>
-      <p className="lead muted">
+      <h3 className="section-title" style={{ marginTop: 40 }}>La ficha de Huánuco, cuerda por cuerda <InfoTip label="Cómo se coteja la ficha">
+        <p>
         La ficha QU1001 del reto ordena 26 colgantes y dos subsidiarias. Murra (1983) numera el testimonio de otra forma: pone los
         10 y 20 yanaconas como cuerdas propias y trata la minería aparte. Las sumas de los bloques coinciden.
-      </p>
-      <div className="callout ok">
+        </p>
+        <p>
         <b>Grupo «otros» (cuerdas 22 a 24).</b> Rojas y Murra dan 68 guardas del tambo, 80 cargadores y 40 para la guarda de las
         mujeres del Inca. En la ficha, las dos cuerdas GG de 40 suman los 80 cargadores y la guarda de las mujeres del Inca no tiene
         cuerda, como confirmó Alejo Rojas a los equipos. Este grupo no entra en la firma (A + B) + C.
-      </div>
+        </p>
+      </InfoTip></h3>
+      <p className="lead-line">Compara la réplica con las lecturas de Rojas y Murra.</p>
       <div className="research-scroll">
         <table className="sources-table">
           <thead>
@@ -90,8 +95,10 @@ export default function Sources({ results }: { results: Results }) {
         </table>
       </div>
 
-      <h3 className="section-title" style={{ marginTop: 40 }}>Lo que respondió el autor del modelo y cómo lo aplicamos</h3>
-      <p className="lead muted">Respuestas de Alejo Rojas a preguntas de los equipos en el canal oficial del hackatón, resumidas sin agregar contenido.</p>
+      <h3 className="section-title" style={{ marginTop: 40 }}>Lo que respondió el autor del modelo y cómo lo aplicamos <InfoTip label="Origen de las respuestas">
+        <p>Respuestas de Alejo Rojas a preguntas de los equipos en el canal oficial del hackatón, resumidas sin agregar contenido.</p>
+      </InfoTip></h3>
+      <p className="lead-line">Consulta las respuestas del canal oficial del hackatón.</p>
       <div className="research-scroll">
         <table className="sources-table answers-table">
           <thead><tr><th>Tema</th><th>Respuesta de A. Rojas</th><th>Cómo lo aplica KnotZero</th></tr></thead>
@@ -99,11 +106,13 @@ export default function Sources({ results }: { results: Results }) {
         </table>
       </div>
 
-      <h3 className="section-title" style={{ marginTop: 40 }}>Archivos oficiales y su huella SHA-256</h3>
-      <p className="lead muted">
+      <h3 className="section-title" style={{ marginTop: 40 }}>Archivos oficiales y su huella SHA-256 <InfoTip label="Cómo comprobar una descarga">
+        <p>
         Si descargas cualquiera de estos archivos y calculas su SHA-256, debe dar exactamente este valor. El corpus no se copia en
         este repositorio (bases, sección 8): la web lo lee en vivo desde la fuente fijada.
-      </p>
+        </p>
+      </InfoTip></h3>
+      <p className="lead-line">Verifica cada archivo con su huella digital.</p>
       <table className="sources-table">
         <thead><tr><th>Archivo</th><th>SHA-256</th></tr></thead>
         <tbody>

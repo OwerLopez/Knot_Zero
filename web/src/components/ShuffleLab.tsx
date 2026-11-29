@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
@@ -81,8 +82,10 @@ export default function ShuffleLab({ cords, rule, colors, initial = 99, auto = f
   const bins = sample?.bins ?? Array<number>(20).fill(0)
   const max = Math.max(1, ...bins)
   return <section className="research-card shuffle-lab">
-    <h2>Prueba de azar en vivo</h2>
-    <p className="muted">Los tamaños de grupo quedan fijos. Cada cuerda conserva unidos su valor, color y subsidiarias. El escáner vuelve a buscar la mejor ventana después de cada mezcla.</p>
+    <h2>Prueba de azar en vivo <InfoTip label="Qué conserva cada mezcla">
+      <p>Los tamaños de grupo quedan fijos. Cada cuerda conserva unidos su valor, color y subsidiarias. El escáner vuelve a buscar la mejor ventana después de cada mezcla.</p>
+    </InfoTip></h2>
+    <p className="lead-line">Compara el puntaje real con el obtenido al barajar las cuerdas.</p>
     <div className="research-actions">
       <label>Mezclas <select value={samples} disabled={loading} onChange={(e) => setSamples(+e.target.value)}>
         {[99, 499, 999, 4999].map((n) => <option value={n} key={n}>{n.toLocaleString('es-PE')}</option>)}

@@ -19,7 +19,7 @@ import Alignment from './components/Alignment'
 import ZeroReading from './components/ZeroReading'
 import { ROJAS_ANSWERS } from './lib/history'
 import InfoTip from './components/InfoTip'
-import { pct, ruleText, runRules } from './lib/rules'
+import { dec, pct, ruleText, runRules } from './lib/rules'
 import { webGLAvailable } from './lib/webgl'
 import { ruleFromResults, rolePositions, type Role } from './lib/engine'
 import './research.css'
@@ -263,8 +263,8 @@ function Explorer({
         {listOpen ? (
           <div className="list">
             <button className={`item ref ${selected === REF ? 'sel' : ''}`} onClick={() => onSelect(REF)}>
-              <b>QU1001</b> Huánuco (referencia)
-              <small>control positivo · puntaje 1.00</small>
+              <b>{results.controls.positive_reference.ficha_id.split('#')[0]}</b> Huánuco (referencia)
+              <small>control positivo · puntaje {results.controls.positive_reference.hit.score.toFixed(2)}</small>
             </button>
             {list.map((c) => (
               <button key={c.ficha_id} className={`item ${selected === c.ficha_id ? 'sel' : ''}`} onClick={() => onSelect(c.ficha_id)}>
@@ -347,7 +347,7 @@ function Explorer({
             <div className="drawer-body" role="tabpanel">
               {active?.id === 'evidencia' && hit && (
                 <>
-                  <HitPanel hit={hit} cand={cand} nulls={nulls[selected]} isRef={selected === REF} />
+                  <HitPanel hit={hit} cand={cand} nulls={nulls[selected]} />
                   <button className="ask-here" onClick={() => window.dispatchEvent(new CustomEvent('knotzero:ask', { detail: '' }))}>
                     <KhipuMark size={24} />
                     <span>Pregúntale al quipu sobre esta ficha<br /><small className="muted">Respuestas con citas y cifras comprobadas</small></span>
@@ -376,12 +376,11 @@ function Explorer({
 type PanelTab = 'evidencia' | 'bloques' | 'medido' | 'barajar' | 'lectura'
 
 function HitPanel({
-  hit, cand, nulls, isRef,
+  hit, cand, nulls,
 }: {
   hit: Hit
   cand?: Candidate
   nulls?: { cords: NullSummary; groups: NullSummary }
-  isRef: boolean
 }) {
   const s = hit.known_sums
   const incomplete = (role: Role) => {
@@ -393,7 +392,14 @@ function HitPanel({
   const t2 = (s.A2 ?? 0) + (s.B2 ?? 0) + (s.C2 ?? 0)
   return (
     <div>
-      <h2>{isRef ? 'Huánuco QU1001' : `${cand?.quipu_id} · ${cand?.okr_id ?? ''}`}</h2>
+      <h3>Evidencia de la ventana <InfoTip label="Cómo leer la evidencia">
+        <p>La ventana alineada muestra las sumas conocidas de cada bloque. La completitud indica cuánto de la ventana tiene valor registrado.</p>
+        {hit.missing_positions.length > 0 && <p>
+          {hit.missing_positions.length} cuerda(s) sin valor en la ventana (posiciones{' '}
+          {hit.missing_positions.map((p) => p + 1).join(', ')}). Las sumas afectadas son cotas inferiores.
+        </p>}
+      </InfoTip></h3>
+      <p className="lead-line">Sumas conocidas y puntajes de la ventana comparada.</p>
       {cand && (
         <div className={`status ${cand.status}`}>{STATUS_LABEL[cand.status]}</div>
       )}
@@ -422,7 +428,10 @@ function HitPanel({
       <Deferred><ComponentBars components={hit.components} /></Deferred>
       {cand?.color_structure && (
         <div className="evidence">
-          <h4>Estructura de color <small>(comparada sin asignar significado a cada color)</small></h4>
+          <h4>Estructura de color <InfoTip label="Qué se compara en el color">
+            <p>El patrón cromático se compara sin asignar significado a cada color.</p>
+          </InfoTip></h4>
+          <p className="lead-line">Cambios de color entre grupos y series dentro de ellos.</p>
           <div className="ev-row"><span>Similitud del patrón cromático con Huánuco</span><b>{Math.round(cand.color_structure.pattern_similarity * 100)} %</b></div>
           <div className="ev-row"><span>Contraste entre grupos (cambia el color dominante)</span>
             <b>{cand.color_structure.group_contrast.map((x) => (x ? '≠' : '=')).join(' ')} <i className="muted">vs Huánuco {cand.color_structure.reference_group_contrast.map((x) => (x ? '≠' : '=')).join(' ')}</i></b></div>
@@ -441,10 +450,7 @@ function HitPanel({
         </div>
       )}
       {hit.missing_positions.length > 0 && (
-        <p className="warn">
-          {hit.missing_positions.length} cuerda(s) sin valor en la ventana (posiciones{' '}
-          {hit.missing_positions.map((p) => p + 1).join(', ')}): las sumas son cotas inferiores.
-        </p>
+        <p className="lead-line warn">{hit.missing_positions.length} cuerda(s) sin valor en la ventana.</p>
       )}
       {nulls && <Deferred><NullHistogram summary={nulls.cords} title="Orden real vs. mezclas de cuerdas" /></Deferred>}
       {cand?.provenance || cand?.museum ? (
@@ -529,6 +535,12 @@ function Validation({
   const c = results.corpus
   const pr = results.controls.positive_reference
   const pa = results.controls.power_analysis
+  const rules = runRules(results)
+  const pCutoff = dec(rules.diagnosticAlpha)
+  const qCutoff = dec(rules.q)
+  const expectedCords = dec(Math.round(results.candidates.length * rules.diagnosticAlpha * 10) / 10)
+  const observedCords = results.candidates.filter((candidate) => candidate.p_cords <= rules.diagnosticAlpha).length
+  const significantCords = results.candidates.filter((candidate) => candidate.q_cords <= rules.q).length
   const top = useMemo(() => results.candidates.slice(0, 5), [results])
   return (
     <div className="page">
@@ -537,14 +549,14 @@ function Validation({
         <p>Cada ficha se compara con miles de versiones de sí misma con las cuerdas barajadas. Si el orden real casi nunca es superado,
           el parecido difícilmente es casualidad. Un p pequeño no demuestra nada: sólo dice que el azar rara vez produce lo mismo.</p>
       </InfoTip></h2>
-      <p className="lead-line">Por azar esperaríamos {c.expected_by_chance_p05} fichas con p ≤ 0.05; observamos {c.observed_p05}.</p>
+      <p className="lead-line">Con p ≤ {pCutoff}, se esperaban {expectedCords} fichas por azar y se observaron {observedCords}.</p>
       <div className="kpis wide">
         <div><span>Fichas evaluadas</span><b>{c.fichas_evaluables}</b></div>
         <div><span>No evaluables</span><b>{c.fichas_no_evaluables}</b></div>
         <div><span>Escaneadas</span><b>{c.fichas_escaneadas ?? c.fichas_evaluables}</b></div>
-        <div><span>p ≤ 0.05 esperadas por azar</span><b>{c.expected_by_chance_p05}</b></div>
-        <div><span>p ≤ 0.05 observadas</span><b>{c.observed_p05}</b></div>
-        <div><span>Significativas (q ≤ 0.10)</span><b>{c.significant_cords_q10}</b></div>
+        <div><span>p ≤ {pCutoff} esperadas por azar</span><b>{expectedCords}</b></div>
+        <div><span>p ≤ {pCutoff} observadas</span><b>{observedCords}</b></div>
+        <div><span>Significativas (q ≤ {qCutoff})</span><b>{significantCords}</b></div>
         <div><span>Falsos positivos (control)</span><b>{Math.round(pa.false_positive_rate * 100)} %</b></div>
       </div>
       {results.corpus_null && (
@@ -554,7 +566,7 @@ function Validation({
             con las cuerdas de cada ficha barajadas. La barra del corpus real frente a la distribución barajada muestra si sobran coincidencias.
           </InfoTip></h3>
           <div className="grid2">
-            {Object.values(results.corpus_null).map((cn) => <Deferred><CorpusNullChart key={cn.threshold} data={cn} /></Deferred>)}
+            {Object.values(results.corpus_null).map((cn) => <Deferred key={cn.threshold}><CorpusNullChart data={cn} /></Deferred>)}
           </div>
         </>
       )}
@@ -583,7 +595,7 @@ function Validation({
         </>
       )}
       <ZeroReading results={results} onSelect={onSelect} />
-      <h3>Top 5: orden real vs. mezclas</h3>
+      <h3>Top {top.length} de la corrida frente a sus mezclas</h3>
       <div className="grid2">
         {top.map((t) =>
           nulls[t.ficha_id] ? (
