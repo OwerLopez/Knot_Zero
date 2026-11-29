@@ -124,7 +124,9 @@ export default function ChatDock({
           ...named.map((n) => `${n}#1`)])].filter((f) => results.candidates.some((c) => c.ficha_id === f))
       } catch (e) {
         res = answerLocally(text, results, activeFicha)
-        note = `Gemini no respondió (${(e as Error).message}); contesto con el motor local verificado.`
+        note = `La IA en la nube no respondió (${(e as Error).message}); contesto con el motor local verificado.`
+        // 401/403/503 = proveedor sin configurar: el resto de la sesión usa el motor local sin esperar
+        if (/HTTP (401|403|502|503)/.test((e as Error).message)) setMode('local')
       }
     } else {
       await new Promise((r) => setTimeout(r, 280))
