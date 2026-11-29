@@ -104,6 +104,24 @@ en Gemini, historial de conversación, citas enlazadas y guardia numérica; sin 
 (funciona también en el despliegue estático). El explorador usa paneles laterales desplegables
 (evidencia, bloques y categorías, gemelo medido, barajar, lectura y PDF) para ver todo sin desplazarse.
 
+### Laboratorio de estructuras: no sólo Huánuco
+
+QuipuBLAST busca una firma fija. El **Laboratorio de estructuras** (Resultados → Laboratorio) busca
+**cualquier patrón** de 2 a 8 grupos contiguos: sumas escritas a mano, las categorías locales de Rojas
+(360 | 440 | 240 | 180 | 40 | 120) o los grupos copiados de cualquier ficha (*consulta por ejemplo*,
+botón «Buscar quipus con esta estructura» en el explorador). Compara en proporciones o en valores
+exactos, con tolerancia, completitud mínima y, si se pide, una cuerda posterior con el total.
+
+* Mismas reglas que la lectura oficial: ausente ≠ 0 (cota inferior × completitud), lectura desde la
+  izquierda, nulo propio por ficha (cuerdas barajadas, grupos de tamaño fijo), p de permutación y
+  q de Benjamini–Hochberg sobre todas las fichas elegibles.
+* Dos implementaciones con **paridad exacta**: `web/src/lib/structure.ts` (navegador, en un Web Worker,
+  sin servidor) y `src/knotzero/core/structure.py` (pipeline y `POST /api/structure`). Comparten el
+  generador mulberry32 y la semilla por ficha; sobre el corpus completo, con 999 mezclas, las 293 fichas
+  elegibles del patrón de Huánuco dan puntajes, ventanas y p idénticos.
+* Es exploratorio: un p bajo dice que el orden de las cuerdas produce el patrón mejor que el azar, no
+  que el quipu siga el modelo. El ranking oficial sigue siendo el de QuipuBLAST.
+
 ### Fuentes verificables
 
 La vista **Fuentes y cotejo** muestra la huella SHA-256 de cada archivo oficial (Medium, Large, ficha
@@ -292,12 +310,14 @@ docs/              método · uso del corpus · referencias · guion del pitch
   ficha; el bloque de resultados de este README se **genera** desde `artifacts/results.json`.
 * **Contratos de datos.** Pandera valida la capa gold; posiciones contiguas, `n_known ≤ n_cords` y
   `value IS NULL ⇔ NOT value_known`.
-* **Pruebas (37).** Unitarias (firma, invariancia de escala, ausente ≠ 0, p-valores nunca nulos, BH,
+* **Pruebas (46 en Python + 4 suites del navegador).** Unitarias (firma, invariancia de escala, ausente ≠ 0, p-valores nunca nulos, BH,
   guardia numérica, visión) y **de integridad sobre los datos reales**: reproducen el ejemplo
   oficial KH0002 de la guía (31 cuerdas, cuerdas T #7 y #14, valores 39 → 2 y 1, espaciados 0 / 6,5 /
   0 / 40 cm), la ficha de Huánuco (800/700/800/580/148/500/500 y subsidiarias 10 y 20) y
   recalculan desde el lakehouse cada suma publicada en el ranking; además API (incluido el historial del chat) y servidor MCP.
-  CI en GitHub Actions con `ruff` + `pytest`.
+  Paridad navegador ↔ Python del laboratorio (`tests/test_structure.py` y `npm run test:structure`,
+  con casos compartidos en `tests/fixtures/`). CI en GitHub Actions con `ruff` + `pytest` y las
+  pruebas del navegador (`test:engine`, `test:assistant`, `test:structure`).
 * **Verificación por nudos.** Con la edición Large se recalcula el valor de cada colgante desde
   sus nudos aceptados de los registros OKR y Ascher. En la edición fijada, los 24 802 colgantes
   arqueológicos con valor conocido concuerdan con el registro de nudos.

@@ -9,16 +9,24 @@ interface Msg { id: number; role: 'user' | 'assistant'; text: string; ficha: str
 type Mode = 'checking' | 'gemini' | 'local'
 
 /** Logo: una cuerda principal con tres colgantes anudados. */
-export function KhipuMark({ size = 28 }: { size?: number }) {
+/**
+ * Logo de KnotZero: una cuerda colgante con cuatro nudos simples en la posición de las
+ * centenas (400, la primera categoría de Huánuco: A₁ = 400 | 400) que termina en un lazo
+ * vacío, el cero que en un quipu se escribe sin nudos. El anillo exterior es una cuerda torcida.
+ */
+export function KhipuMark({ size = 28, title }: { size?: number; title?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="khipu-mark">
-      <path d="M3 7.5C9 5.5 23 5.5 29 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M9 7.2V27M16 6.6V24M23 7.2V28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" opacity=".85" />
+    <svg width={size} height={size} viewBox="0 0 48 48" className="khipu-mark" role={title ? 'img' : undefined}
+      aria-hidden={title ? undefined : true} aria-label={title}>
+      <circle cx="24" cy="24" r="21.6" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="24" cy="24" r="21.6" fill="none" stroke="var(--mark-cut, #15171f)" strokeWidth="2.4" strokeDasharray="1.1 3.1" opacity=".7" />
+      <path d="M7.5 15.8C15.5 12.9 32.5 12.9 40.5 15.8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <path d="M24 14.4V27.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       <g fill="currentColor">
-        <ellipse cx="9" cy="13" rx="2.3" ry="1.5" /><ellipse cx="9" cy="22.5" rx="2.3" ry="2.6" />
-        <ellipse cx="16" cy="12" rx="2.3" ry="1.5" /><ellipse cx="16" cy="16" rx="2.3" ry="1.5" />
-        <ellipse cx="23" cy="17.5" rx="2.3" ry="1.5" /><ellipse cx="23" cy="24" rx="2.3" ry="2.6" />
+        <ellipse cx="24" cy="17.9" rx="2.5" ry="1.15" /><ellipse cx="24" cy="20.4" rx="2.5" ry="1.15" />
+        <ellipse cx="24" cy="22.9" rx="2.5" ry="1.15" /><ellipse cx="24" cy="25.4" rx="2.5" ry="1.15" />
       </g>
+      <ellipse cx="24" cy="33.8" rx="4.4" ry="5.9" fill="none" stroke="currentColor" strokeWidth="2.3" />
     </svg>
   )
 }
@@ -145,14 +153,14 @@ export default function ChatDock({
     <>
       <button ref={launcher} className={`chat-launcher ${open ? 'is-open' : ''}`} onClick={() => setOpen((o) => !o)}
         aria-expanded={open} aria-controls="chat-dock" title="Pregúntale al quipu (Ctrl + K)">
-        <KhipuMark size={30} />
-        <span className="chat-launcher-label">Pregúntale al quipu</span>
+        <span className="chat-launcher-badge"><KhipuMark size={34} /><i className="chat-launcher-ai">IA</i></span>
+        <span className="chat-launcher-label"><b>KnotZero IA</b><small>Pregúntale al quipu</small></span>
       </button>
       <section id="chat-dock" className={`chat-dock ${open ? 'open' : ''}`} role="dialog" aria-label="Asistente: pregúntale al quipu" aria-hidden={!open}>
         <header className="chat-head">
-          <KhipuMark size={26} />
+          <KhipuMark size={30} />
           <div className="chat-title">
-            <h2>Pregúntale al quipu</h2>
+            <h2>KnotZero IA</h2>
             <p>
               <span className={`mode-dot ${useGemini ? 'live' : 'local'}`} />
               {mode === 'checking' ? 'Conectando…' : useGemini ? 'Gemini con citas y guardia numérica' : 'Motor local: sólo resultados publicados y fuentes citadas'}

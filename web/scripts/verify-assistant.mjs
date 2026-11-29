@@ -19,6 +19,7 @@ const cases = [
   ['¿Qué tan probable es que sea casualidad?', top.ficha_id, /barajaron/],
   ['¿Qué datos faltan y cómo afectan?', top.ficha_id, /completitud/],
   ['¿Qué es el E-value?', null, /E-value/],
+  ['¿Puedo buscar otra estructura que no sea Huánuco?', null, /Laboratorio de estructuras/],
 ]
 for (const [q, ficha, expected] of cases) {
   const a = answerLocally(q, results, ficha)

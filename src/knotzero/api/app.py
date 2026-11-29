@@ -73,6 +73,19 @@ class AskRequest(BaseModel):
     history: list[ChatTurn] = Field(default_factory=list, max_length=12)
 
 
+class StructureRequest(BaseModel):
+    targets: list[float] = Field(..., min_length=2, max_length=8)
+    scale: str = Field("proportion", pattern="^(proportion|absolute)$")
+    sigma: float = Field(0.15, gt=0, le=2)
+    min_completeness: float = Field(0.8, gt=0, le=1)
+    total_cord: bool = False
+    horizon: int = Field(3, ge=1, le=20)
+    n_perm: int = Field(999, ge=99, le=4999)
+    seed: int = 2026
+    exclude: str | None = None
+    limit: int = Field(50, ge=1, le=600)
+
+
 @app.get("/api/health")
 def health() -> dict:
     import os
@@ -105,6 +118,22 @@ def permutation(fid: str, req: PermutationRequest) -> dict:
         return fn(engine, f, n_perm=req.n_perm).summary()
     except NotEvaluable as e:
         raise HTTPException(422, {"status": "no_evaluable", "detail": str(e)}) from e
+
+
+@app.post("/api/structure")
+def structure(req: StructureRequest) -> dict:
+    """Laboratorio de estructuras: mismo contrato y mismos números que el motor del navegador."""
+    from knotzero.core.structure import Pattern, search
+
+    fichas, _ = _engine()
+    pat = Pattern(targets=tuple(req.targets), scale=req.scale, sigma=req.sigma,
+                  min_completeness=req.min_completeness, total_cord=req.total_cord, horizon=req.horizon)
+    if err := pat.error():
+        raise HTTPException(422, err)
+    corpus = [f for fid, f in fichas.items() if fid != "QU1001#1"]
+    res = search(corpus, pat, n_perm=req.n_perm, seed=req.seed, exclude=req.exclude)
+    res["entries"] = res["entries"][: req.limit]
+    return res
 
 
 @app.post("/api/ask")

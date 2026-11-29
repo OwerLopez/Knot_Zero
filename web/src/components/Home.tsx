@@ -39,7 +39,7 @@ export default function Home({
   results: Results
   colorMap: ColorMap
   onExplore: (fichaId: string) => void
-  onGo: (view: 'ranking' | 'validacion' | 'metodo' | 'historia' | 'fuentes') => void
+  onGo: (view: 'ranking' | 'validacion' | 'metodo' | 'historia' | 'fuentes' | 'laboratorio') => void
 }) {
   const [gl] = useState(webGLAvailable)
   const [ref, setRef] = useState<FichaPayload | null>(null)
@@ -149,6 +149,18 @@ export default function Home({
           <li><span>E-value</span><b>{top.e_value.toFixed(2)}</b><small>quipus así esperados por azar</small></li>
           <li><span>Estabilidad</span><b>{Math.round(top.stability_top5 * 100)} %</b><small>sigue en el top 5 al cambiar parámetros</small></li>
         </ul>
+      </section>
+
+      <section className="lab-teaser" aria-labelledby="home-lab">
+        <div>
+          <h3 id="home-lab">No sólo Huánuco: busca cualquier estructura</h3>
+          <p>
+            Arma un patrón de grupos (por ejemplo, las categorías locales 360 | 440 | 240 | 180 | 40 | 120) o copia el de cualquier
+            quipu, y el laboratorio lo busca en las {results.corpus.fichas_total} fichas con su propia prueba contra el azar. El navegador
+            y el pipeline en Python dan los mismos números.
+          </p>
+        </div>
+        <button className="primary" onClick={() => onGo('laboratorio')}>Abrir el laboratorio</button>
       </section>
 
       <section className="timeline" aria-labelledby="home-tl">

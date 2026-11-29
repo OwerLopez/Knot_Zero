@@ -36,3 +36,4 @@ jobs:
       - run: npm run build
       - run: npm run test:engine
       - run: npm run test:assistant
+      - run: npm run test:structure

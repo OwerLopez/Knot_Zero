@@ -132,3 +132,21 @@ prueba de que registraba lo mismo** (bases del reto).
   sólo las colgantes `no_knots` con extremo intacto según `okr_cord.TERMINATION` (K, U, D, TT); las rotas
   (B), cortadas (C), deshilachadas (R) o sin dato siguen desconocidas. Corre con el mismo motor, umbrales
   y presupuesto de mezclas, y se publica en `results.json → zero_reading`.
+
+## 8. Laboratorio de estructuras (búsqueda general)
+
+Para no limitar el análisis a una sola firma, el laboratorio busca un patrón definido por el usuario:
+`k` grupos contiguos (2 ≤ k ≤ 8) con sumas objetivo `t₁ … t_k`.
+
+* **Similitud por grupo:** `s_d = exp(−ln²(o_d / e_d) / 2σ²)`, con `o_d / e_d` = participación observada
+  sobre la esperada (modo proporciones, invariante a escala) o suma observada sobre la esperada
+  (modo valores exactos). Una suma no positiva da 0.
+* **Cuerda total (opcional):** la mejor similitud entre la suma de la ventana y una de las `h` cuerdas
+  conocidas que siguen a la ventana; entra como un término más del promedio.
+* **Puntaje:** promedio de similitudes × completitud de la ventana; bajo la completitud mínima la
+  ventana no es elegible. Se toma la mejor ventana de izquierda a derecha, sin invertir.
+* **Nulo:** N mezclas de las cuerdas de la ficha con los tamaños de grupo fijos (igual que el nulo de
+  cuerdas oficial); `p = (1 + #≥) / (1 + N)`; `q` de Benjamini–Hochberg sobre todas las fichas elegibles.
+* **Paridad:** el motor del navegador y el de Python comparten generador (mulberry32) y semilla por
+  ficha (FNV-1a), por lo que producen los mismos p; lo verifican `tests/test_structure.py` y
+  `web/scripts/verify-structure.mjs` con casos compartidos.

@@ -82,6 +82,11 @@ export function answerLocally(question: string, results: Results, fichaId: strin
     const t = TIMELINE.filter((e) => ['1542', '1549'].includes(e.year))
     answer = t.map((e) => `**${e.year} · ${e.title}.** ${b.fact(e.fact)}`).join('\n\n')
       + `\n\n${b.fact(KEY_FACTS[2])}`
+  } else if (has(q, 'laboratorio', 'otro patron', 'otra estructura', 'otro modelo', 'cualquier patron', 'cualquier estructura', 'solo huanuco', 'solo busca huanuco', 'parecidos a', 'consulta por ejemplo', 'buscar patron')) {
+    answer = `QuipuBLAST compara contra una sola firma, la de Huánuco. El **Laboratorio de estructuras** (Resultados → Laboratorio) busca cualquier patrón de 2 a 8 grupos contiguos en las ${results.corpus.fichas_total} fichas: puedes escribir las sumas a mano, usar las categorías de Rojas o copiar los grupos de otro quipu con el botón «Buscar quipus con esta estructura» ${b.cite('Laboratorio de estructuras', 'web/src/lib/structure.ts · src/knotzero/core/structure.py')}.
+
+`
+      + 'Mantiene las reglas de la lectura oficial: un valor ausente no es cero, la lectura va de izquierda a derecha y cada búsqueda baraja las cuerdas de cada ficha para calcular su p y su q (Benjamini–Hochberg). Un p bajo dice que el orden de las cuerdas produce ese patrón mejor que el azar; no que el quipu siga el modelo.'
   } else if (has(q, 'cuerda 23', 'cuerda 24', 'cargadores', 'virgenes', 'mujeres del inca', 'otros', 'discrepan', 'diferencia entre fuentes', 'concordancia', 'cotejo', 'verific', 'fuente', 'oficial', 'coinciden')) {
     const rojasQA = SOURCES.rojasQA.label
     const blocks = ['A1', 'B1', 'A2', 'B2', 'C1', 'C2'] as const
@@ -151,5 +156,5 @@ export function answerLocally(question: string, results: Results, fichaId: strin
 export function suggestionsFor(fichaId: string | null, results: Results): string[] {
   const c = results.candidates.find((x) => x.ficha_id === fichaId)
   if (c) return [`¿Por qué ${c.quipu_id} se parece a Huánuco?`, '¿Qué tan probable es que sea casualidad?', '¿Qué datos faltan y cómo afectan?']
-  return ['¿Qué es un quipu y cómo se lee?', '¿Qué pasó en la visita de 1549?', '¿Cuáles son los cinco mejores candidatos?', '¿Las fuentes coinciden entre sí?', '¿Una cuerda sin nudos vale cero?', '¿Qué son las categorías?']
+  return ['¿Qué es un quipu y cómo se lee?', '¿Qué pasó en la visita de 1549?', '¿Cuáles son los cinco mejores candidatos?', '¿Las fuentes coinciden entre sí?', '¿Una cuerda sin nudos vale cero?', '¿Puedo buscar otra estructura que no sea Huánuco?']
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import QuipuScene from './components/QuipuScene'
 const Galaxy = lazy(() => import('./components/Galaxy'))
 import ChatDock, { KhipuMark } from './components/ChatDock'
@@ -23,6 +23,8 @@ const Measured = lazy(() => import('./components/Measured'))
 const ShuffleLab = lazy(() => import('./components/ShuffleLab'))
 const Reading = lazy(() => import('./components/Reading'))
 const Hypothesis = lazy(() => import('./components/Hypothesis'))
+const StructureLab = lazy(() => import('./components/StructureLab'))
+import type { LabSeed } from './components/StructureLab'
 const Tawantinsuyu = lazy(() => import('./components/Tawantinsuyu'))
 const CorpusWall = lazy(() => import('./components/CorpusWall'))
 const Story = lazy(() => import('./components/Story'))
@@ -32,7 +34,7 @@ const Sources = lazy(() => import('./components/Sources'))
 const REF = REFERENCE_ID
 const views = {
   inicio: 'Inicio', explorar: 'Explorar fichas', ranking: 'Los mejores candidatos', validacion: '¿Es casualidad?',
-  historia: 'Recorrido 1549', mapa: 'Mapa', muro: 'Muro del corpus', hipotesis: 'Diseña tu hipótesis',
+  historia: 'Recorrido 1549', mapa: 'Mapa', muro: 'Muro del corpus', laboratorio: 'Laboratorio de estructuras', hipotesis: 'Ajustar la regla',
   galaxia: 'Galaxia IA', metodo: 'Método', fuentes: 'Fuentes y cotejo',
 } as const
 type View = keyof typeof views | 'evidencia'
@@ -41,7 +43,7 @@ type ViewId = keyof typeof views
 const NAV: { label: string; views: ViewId[]; color: string }[] = [
   { label: 'Inicio', views: ['inicio'], color: '#cbb58f' },
   { label: 'Explorar', views: ['explorar'], color: '#d9a441' },
-  { label: 'Resultados', views: ['ranking', 'validacion', 'hipotesis', 'galaxia'], color: '#5d9fd6' },
+  { label: 'Resultados', views: ['ranking', 'validacion', 'laboratorio', 'galaxia'], color: '#5d9fd6' },
   { label: 'Historia', views: ['historia', 'mapa', 'muro', 'fuentes'], color: '#c98a5a' },
   { label: 'Método', views: ['metodo'], color: '#a99674' },
 ]
@@ -84,6 +86,7 @@ export default function App() {
   }
   const [error, setError] = useState<string | null>(null)
   const [menu, setMenu] = useState(false)
+  const [labSeed, setLabSeed] = useState<LabSeed | null>(null)
   useEffect(() => { window.scrollTo({ top: 0 }) }, [view])
 
   useEffect(() => {
@@ -135,13 +138,18 @@ export default function App() {
       <main><ErrorBoundary resetKey={view + selected}><Suspense fallback={<div className="center" role="status">Abriendo la vista…</div>}>
         {view === 'inicio' && <Home results={results} colorMap={colorMap} onExplore={select} onGo={navigate} />}
         {view === 'explorar' && (
-          <Explorer key={selected} results={results} nulls={nulls} colorMap={colorMap} selected={selected} onSelect={select} onPrint={() => navigate('evidencia', selected)} />
+          <Explorer key={selected} results={results} nulls={nulls} colorMap={colorMap} selected={selected} onSelect={select} onPrint={() => navigate('evidencia', selected)}
+            onFindSimilar={(seed) => { setLabSeed(seed); navigate('laboratorio') }} />
         )}
         {view === 'ranking' && <Ranking results={results} onSelect={select} />}
         {view === 'validacion' && <Validation results={results} nulls={nulls} onSelect={select} />}
         {view === 'galaxia' && <Galaxy onSelect={select} />}
         {view === 'metodo' && <Method results={results} onGo={navigate} />}
-        {view === 'hipotesis' && <Hypothesis results={results} onSelect={select} />}
+        {(view === 'laboratorio' || view === 'hipotesis') && (
+          <LabPage key={labSeed ? labSeed.fichaId + labSeed.start : 'lab'} tab={view === 'hipotesis' ? 'regla' : 'libre'} onTab={(t) => navigate(t === 'regla' ? 'hipotesis' : 'laboratorio')}>
+            {view === 'hipotesis' ? <Hypothesis results={results} onSelect={select} /> : <StructureLab results={results} seed={labSeed} onSelect={select} />}
+          </LabPage>
+        )}
         {view === 'mapa' && <Tawantinsuyu results={results} onSelect={select} />}
         {view === 'muro' && <CorpusWall results={results} colors={colorMap} onSelect={select} />}
         {view === 'historia' && <Story results={results} colors={colorMap} onSelect={select} />}
@@ -161,8 +169,20 @@ export default function App() {
   )
 }
 
+function LabPage({ tab, onTab, children }: { tab: 'libre' | 'regla'; onTab: (t: 'libre' | 'regla') => void; children: ReactNode }) {
+  return (
+    <>
+      <div className="lab-tabs seg-toggle" role="tablist" aria-label="Modo del laboratorio">
+        <button role="tab" aria-selected={tab === 'libre'} className={tab === 'libre' ? 'on' : ''} onClick={() => onTab('libre')}>Patrón libre o por ejemplo</button>
+        <button role="tab" aria-selected={tab === 'regla'} className={tab === 'regla' ? 'on' : ''} onClick={() => onTab('regla')}>Ajustar la regla de Huánuco</button>
+      </div>
+      {children}
+    </>
+  )
+}
+
 function Explorer({
-  results, nulls, colorMap, selected, onSelect, onPrint,
+  results, nulls, colorMap, selected, onSelect, onPrint, onFindSimilar,
 }: {
   results: Results
   nulls: Record<string, { cords: NullSummary; groups: NullSummary }>
@@ -170,6 +190,7 @@ function Explorer({
   selected: string
   onSelect: (id: string) => void
   onPrint: () => void
+  onFindSimilar: (seed: LabSeed) => void
 }) {
   const [ficha, setFicha] = useState<FichaPayload | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -263,6 +284,14 @@ function Explorer({
                 {full ? 'Enfocar la coincidencia' : 'Ver ficha completa'}
               </button>
             )}
+            {(() => {
+              const groups = new Set(ficha.cords.map((c) => c.group)).size
+              if (groups < 2) return null
+              const start = hit ? ficha.cords[hit.group_positions[0][0]]?.group ?? 0 : 0
+              const k = Math.min(4, groups - start)
+              return <button className="stage-link" onClick={() => onFindSimilar({ fichaId: selected, start, k })}
+                title="Copia las sumas de estos grupos al Laboratorio de estructuras y las busca en el corpus">Buscar quipus con esta estructura</button>
+            })()}
           </div>
         )}
         {ficha && view ? (

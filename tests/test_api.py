@@ -100,3 +100,16 @@ def test_ask_forwards_conversation_history(client, monkeypatch):
     assert seen["history"][1] == {"role": "assistant", "content": "El bloque 1 es (944 + 681) + 518."}
     bad = client.post("/api/ask", json={**body, "history": [{"role": "system", "content": "x"}]})
     assert bad.status_code == 422
+
+
+def test_structure_search_query_by_example(client):
+    # el patrón de bloques de la ficha de Huánuco, buscado en el corpus (sin la referencia)
+    r = client.post("/api/structure", json={"targets": [800, 700, 800, 580], "n_perm": 99, "limit": 10})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["eligible"] >= len(body["entries"]) > 0
+    assert all(e["ficha_id"] != "QU1001#1" for e in body["entries"])
+    scores = [e["score"] for e in body["entries"]]
+    assert scores == sorted(scores, reverse=True)
+    assert all(1 / 100 <= e["p"] <= e["q"] + 1e-12 <= 1 + 1e-12 for e in body["entries"])  # BH: q ≥ p
+    assert client.post("/api/structure", json={"targets": [800]}).status_code == 422

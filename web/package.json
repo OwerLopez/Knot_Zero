@@ -9,6 +9,8 @@
     "lint": "eslint .",
     "test:engine": "node --experimental-strip-types scripts/verify-engine.mjs",
     "test:assistant": "node --experimental-strip-types scripts/verify-assistant.mjs",
+    "test:structure": "node --experimental-strip-types scripts/verify-structure.mjs",
+    "fixture:structure": "node --experimental-strip-types scripts/structure-fixture.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
