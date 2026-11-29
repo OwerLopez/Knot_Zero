@@ -1,12 +1,15 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import QuipuScene from './components/QuipuScene'
+const QuipuScene = lazy(() => import('./components/QuipuScene'))
 const Galaxy = lazy(() => import('./components/Galaxy'))
 import ChatDock, { KhipuMark } from './components/ChatDock'
 import ErrorBoundary from './components/ErrorBoundary'
 import Home from './components/Home'
 import QuipuDiagram from './components/QuipuDiagram'
-import { CorpusNullChart } from './components/Charts'
-import { ComponentBars, NullHistogram, PowerGrid } from './components/Charts'
+// los gráficos (recharts, ~400 kB) se descargan sólo en las vistas que los usan
+const CorpusNullChart = lazy(() => import('./components/Charts').then((m) => ({ default: m.CorpusNullChart })))
+const ComponentBars = lazy(() => import('./components/Charts').then((m) => ({ default: m.ComponentBars })))
+const NullHistogram = lazy(() => import('./components/Charts').then((m) => ({ default: m.NullHistogram })))
+const PowerGrid = lazy(() => import('./components/Charts').then((m) => ({ default: m.PowerGrid })))
 import { buildColorMap, ROLE_COLORS, type ColorMap } from './lib/colors'
 import { loadColors, loadNulls, loadResults } from './lib/data'
 import { loadFichaCords, REFERENCE_ID } from './lib/corpus'
@@ -90,15 +93,16 @@ export default function App() {
   useEffect(() => { window.scrollTo({ top: 0 }) }, [view])
 
   useEffect(() => {
-    Promise.all([loadResults(), loadNulls(), loadColors()])
-      .then(([r, n, c]) => {
+    Promise.all([loadResults(), loadColors()])
+      .then(([r, c]) => {
         setResults(r)
         // la app cargó bien: si un trozo vuelve a faltar en el futuro, se permite otra recarga
         setTimeout(() => sessionStorage.removeItem('knotzero.chunk-reload'), 8000)
-        setNulls(n)
         setColorMap(buildColorMap(c))
       })
       .catch((e: Error) => setError(e.message))
+    // los nulos (300 kB) no bloquean la primera pantalla: llegan en segundo plano
+    loadNulls().then(setNulls).catch(() => undefined)
   }, [])
 
   if (error) return <div className="center" role="alert">No se pudieron cargar los resultados publicados: {error}. Recarga la página o ejecuta «knotzero all».</div>
@@ -167,6 +171,11 @@ export default function App() {
       <ChatDock results={results} fichaId={view === 'explorar' || view === 'evidencia' ? selected : null} onOpenFicha={select} />
     </div>
   )
+}
+
+/** Límite de carga para gráficos diferidos: reserva su alto y no desmonta la vista entera. */
+function Deferred({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<div className="chart-skel" aria-hidden="true" />}>{children}</Suspense>
 }
 
 function LabPage({ tab, onTab, children }: { tab: 'libre' | 'regla'; onTab: (t: 'libre' | 'regla') => void; children: ReactNode }) {
@@ -296,7 +305,9 @@ function Explorer({
         )}
         {ficha && view ? (
           mode === '3d' ? (
-            <QuipuScene cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
+            <Suspense fallback={<QuipuDiagram cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />}>
+              <QuipuScene cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
+            </Suspense>
           ) : (
             <QuipuDiagram cords={view.cords} colorMap={colorMap} hit={hit} offset={view.offset} />
           )
@@ -406,7 +417,7 @@ function HitPanel({
         {cand?.specificity?.specificity != null && <div><span>Motivos señuelo superados ({cand.specificity.decoys})</span><b>{Math.round(cand.specificity.specificity * 100)} %</b></div>}
         {cand && <div><span>Estabilidad top-5</span><b>{Math.round(cand.stability_top5 * 100)} %</b></div>}
       </div>
-      <ComponentBars components={hit.components} />
+      <Deferred><ComponentBars components={hit.components} /></Deferred>
       {cand?.color_structure && (
         <div className="evidence">
           <h4>Estructura de color <small>(comparada sin asignar significado a cada color)</small></h4>
@@ -433,7 +444,7 @@ function HitPanel({
           {hit.missing_positions.map((p) => p + 1).join(', ')}): las sumas son cotas inferiores.
         </p>
       )}
-      {nulls && <NullHistogram summary={nulls.cords} title="Orden real vs. mezclas de cuerdas" />}
+      {nulls && <Deferred><NullHistogram summary={nulls.cords} title="Orden real vs. mezclas de cuerdas" /></Deferred>}
       {cand?.provenance || cand?.museum ? (
         <p className="muted small">{[cand?.provenance, cand?.museum].filter(Boolean).join(' · ')}</p>
       ) : null}
@@ -535,21 +546,21 @@ function Validation({
             con las cuerdas de cada ficha barajadas.
           </p>
           <div className="grid2">
-            {Object.values(results.corpus_null).map((cn) => <CorpusNullChart key={cn.threshold} data={cn} />)}
+            {Object.values(results.corpus_null).map((cn) => <Deferred><CorpusNullChart key={cn.threshold} data={cn} /></Deferred>)}
           </div>
         </>
       )}
       <h3>Control positivo: QU1001 frente a sus propias mezclas</h3>
       <div className="grid2">
-        <NullHistogram summary={pr.null_cords} title="Mezcla de cuerdas" />
-        <NullHistogram summary={pr.null_groups} title="Mezcla de grupos" />
+        <Deferred><NullHistogram summary={pr.null_cords} title="Mezcla de cuerdas" /></Deferred>
+        <Deferred><NullHistogram summary={pr.null_groups} title="Mezcla de grupos" /></Deferred>
       </div>
       <h3>Potencia: ¿recuperamos un gemelo de Huánuco escondido en fichas reales?</h3>
       <p className="muted small">
         Se inserta Huánuco re-escalado (×0.1–×10) con ruido multiplicativo y valores borrados en {pa.n_hosts} fichas reales;
         celda = % recuperado en su lugar con p ≤ {pa.alpha} ({pa.n_perm} mezclas).
       </p>
-      <PowerGrid grid={pa.grid} />
+      <Deferred><PowerGrid grid={pa.grid} /></Deferred>
       {pa.calibration && (
         <>
           <h3>Calibración: ¿los p-valores dicen la verdad?</h3>
@@ -569,7 +580,7 @@ function Validation({
         {top.map((t) =>
           nulls[t.ficha_id] ? (
             <div key={t.ficha_id} onClick={() => onSelect(t.ficha_id)} className="clickable">
-              <NullHistogram summary={nulls[t.ficha_id].cords} title={`#${t.rank} ${t.quipu_id} ${t.okr_id ?? ''}`} />
+              <Deferred><NullHistogram summary={nulls[t.ficha_id].cords} title={`#${t.rank} ${t.quipu_id} ${t.okr_id ?? ''}`} /></Deferred>
             </div>
           ) : null,
         )}

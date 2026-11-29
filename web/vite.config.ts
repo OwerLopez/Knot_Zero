@@ -17,6 +17,8 @@ export default defineConfig({
       output: {
         // dependencias pesadas en trozos propios: se cachean aparte del código de la app
         manualChunks(id) {
+          // ayudantes de Vite/Rollup en un trozo propio: si caen dentro de «three», la portada lo descargaría entero
+          if (id.includes('preload-helper') || id.includes('commonjsHelpers')) return 'runtime'
           const path = id.split(String.fromCharCode(92)).join('/') // normaliza rutas de Windows
           const at = path.lastIndexOf('/node_modules/')
           if (at < 0) return undefined

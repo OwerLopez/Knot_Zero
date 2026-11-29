@@ -112,7 +112,7 @@ export default function Galaxy({ onSelect }: { onSelect: (fichaId: string) => vo
   return (
     <div className="galaxy">
       <div className="scene">
-        <Canvas camera={{ position: [0, 0, 14], fov: 50 }} dpr={[1, 2]}>
+        <Canvas frameloop={spin ? "always" : "demand"} camera={{ position: [0, 0, 14], fov: 50 }} dpr={[1, 1.5]}>
           <color attach="background" args={['#101219']} />
           <fog attach="fog" args={['#101219', 16, 34]} />
           <ambientLight intensity={1.0} />

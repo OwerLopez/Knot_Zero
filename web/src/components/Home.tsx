@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import QuipuScene from './QuipuScene'
+import { lazy, Suspense, useEffect, useState } from 'react'
+const QuipuScene = lazy(() => import('./QuipuScene'))
 import QuipuDiagram from './QuipuDiagram'
 import { webGLAvailable } from '../lib/webgl'
 import KnotReader from './KnotReader'
@@ -42,6 +42,16 @@ export default function Home({
   onGo: (view: 'ranking' | 'validacion' | 'metodo' | 'historia' | 'fuentes' | 'laboratorio') => void
 }) {
   const [gl] = useState(webGLAvailable)
+  // el 3D (Three.js, ~1,2 MB) se carga cuando el navegador queda libre y sólo en equipos de escritorio;
+  // en teléfonos se muestra el diagrama y el 3D queda a un toque
+  const [want3d, setWant3d] = useState(false)
+  useEffect(() => {
+    if (!gl || window.matchMedia?.('(pointer: coarse)').matches) return
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
+    if (w.requestIdleCallback) { const id = w.requestIdleCallback(() => setWant3d(true), { timeout: 2500 }); return () => w.cancelIdleCallback?.(id) }
+    const t = setTimeout(() => setWant3d(true), 1200)
+    return () => clearTimeout(t)
+  }, [gl])
   const [ref, setRef] = useState<FichaPayload | null>(null)
   useEffect(() => {
     loadFichaCords(REFERENCE_ID, results.reference_groups).then(setRef).catch(() => setRef(null))
@@ -71,8 +81,16 @@ export default function Home({
         </div>
         <div className="hero-3d">
           {ref ? (
-            gl ? <QuipuScene cords={ref.cords} colorMap={colorMap} hit={results.controls.positive_reference.hit} /> :
-            <QuipuDiagram cords={ref.cords} colorMap={colorMap} hit={results.controls.positive_reference.hit} offset={0} />
+            gl && want3d ? (
+              <Suspense fallback={<QuipuDiagram cords={ref.cords} colorMap={colorMap} hit={results.controls.positive_reference.hit} offset={0} />}>
+                <QuipuScene cords={ref.cords} colorMap={colorMap} hit={results.controls.positive_reference.hit} />
+              </Suspense>
+            ) : (
+              <div className="hero-2d">
+                <QuipuDiagram cords={ref.cords} colorMap={colorMap} hit={results.controls.positive_reference.hit} offset={0} />
+                {gl && <button className="hero-3d-btn" onClick={() => setWant3d(true)}>Ver en 3D</button>}
+              </div>
+            )
           ) : (
             <div className="scene center">Tejiendo el Quipu de Huánuco…</div>
           )}

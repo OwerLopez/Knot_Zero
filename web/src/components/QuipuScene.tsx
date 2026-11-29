@@ -208,6 +208,14 @@ function Highlights({ cords, layout, hit, offset, planes = true }: { cords: Cord
 }
 
 
+/** Teléfonos, equipos con pocos núcleos o «reducir movimiento»: sin sombras ni posproceso, dpr 1. */
+function isLowPower(): boolean {
+  if (typeof window === 'undefined') return false
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  return Boolean(coarse || reduced || (navigator.hardwareConcurrency ?? 8) <= 4)
+}
+
 type View = 'fit' | 'front' | 'angle' | 'side' | 'in' | 'out'
 export interface RigHandle { go: (v: View) => void }
 
@@ -221,6 +229,7 @@ const CameraRig = forwardRef<RigHandle, { width: number; height: number; fitKey:
     const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
     const size = useThree((s) => s.size)
     const controls = useThree((s) => s.controls) as OrbitControlsImpl | null
+    const invalidate = useThree((s) => s.invalidate)
     const anim = useRef<number>(0)
     const fitDistance = useCallback(() => {
       const v = THREE.MathUtils.degToRad(camera.fov) / 2
@@ -240,10 +249,11 @@ const CameraRig = forwardRef<RigHandle, { width: number; height: number; fitKey:
         const e = 1 - Math.pow(1 - k, 3)
         camera.position.lerpVectors(from, pos, e)
         if (controls) { controls.target.lerpVectors(fromT, target, e); controls.update() } else camera.lookAt(target)
+        invalidate()
         if (k < 1) anim.current = requestAnimationFrame(step)
       }
       anim.current = requestAnimationFrame(step)
-    }, [camera, controls])
+    }, [camera, controls, invalidate])
 
     const go = useCallback((v: View) => {
       const d = fitDistance()
@@ -270,6 +280,7 @@ const CameraRig = forwardRef<RigHandle, { width: number; height: number; fitKey:
         controls.maxDistance = d * 3
         controls.update()
       }
+      invalidate()
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fitKey, controls])
     useEffect(() => { if (controls) controls.autoRotate = autoRotate }, [controls, autoRotate])
@@ -304,9 +315,23 @@ export default function QuipuScene({
   const [active, setActive] = useState<View>('fit')
   const fitKey = `${offset}:${cords.length}:${hit?.window ?? -1}`
   const press = (v: View) => { rig.current?.go(v); if (v !== 'in' && v !== 'out') setActive(v) }
+  // fluidez: se dibuja sólo cuando algo cambia (arrastre, zoom, vuelo de cámara, giro) y nunca fuera de pantalla
+  const [lowPower] = useState(isLowPower)
+  const [interacting, setInteracting] = useState(false)
+  const idle = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const box = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: '120px' })
+    io.observe(el)
+    return () => { io.disconnect(); clearTimeout(idle.current) }
+  }, [])
+  const frameloop = !visible ? 'never' : spin || interacting ? 'always' : 'demand'
   return (
-    <div className="scene">
-      <Canvas shadows camera={{ position: [0, -0.5, 40], fov: 35 }} dpr={[1, 2]} gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+    <div className="scene" ref={box}>
+      <Canvas frameloop={frameloop} shadows={!lowPower} camera={{ position: [0, -0.5, 40], fov: 35 }} dpr={lowPower ? 1 : [1, 1.5]} gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
         onDoubleClick={() => press('fit')}>
         <color attach="background" args={['#141312']} />
         <ambientLight intensity={0.25} />
@@ -341,15 +366,19 @@ export default function QuipuScene({
           <planeGeometry args={[400, 200]} />
           <meshStandardMaterial map={felt} roughness={1} color="#8a8a8e" />
         </mesh>
-        <ContactShadows position={[0, -CORD_LEN / 2 - 1.2, 0]} opacity={0.5} scale={120} blur={2.6} far={10} />
+        <ContactShadows frames={1} position={[0, -CORD_LEN / 2 - 1.2, 0]} opacity={0.5} scale={120} blur={2.6} far={10} />
         <OrbitControls makeDefault enableDamping dampingFactor={0.08} zoomToCursor screenSpacePanning
+          onStart={() => { clearTimeout(idle.current); setInteracting(true) }}
+          onEnd={() => { idle.current = setTimeout(() => setInteracting(false), 900) }}
           minPolarAngle={0.15} maxPolarAngle={Math.PI - 0.15} autoRotateSpeed={0.8} rotateSpeed={0.55} zoomSpeed={0.9} />
-        <EffectComposer multisampling={0}>
-          <N8AO aoRadius={0.6} intensity={2.2} distanceFalloff={0.6} halfRes />
-          <Bloom intensity={0.35} luminanceThreshold={0.9} mipmapBlur />
-          <SMAA />
-          <Vignette offset={0.25} darkness={0.6} />
-        </EffectComposer>
+        {!lowPower && (
+          <EffectComposer multisampling={0}>
+            <N8AO aoRadius={0.6} intensity={2.2} distanceFalloff={0.6} halfRes />
+            <Bloom intensity={0.35} luminanceThreshold={0.9} mipmapBlur />
+            <SMAA />
+            <Vignette offset={0.25} darkness={0.6} />
+          </EffectComposer>
+        )}
       </Canvas>
       <div className="scene-tools" role="toolbar" aria-label="Controles de la cámara 3D">
         <button className={active === 'fit' ? 'on' : ''} onClick={() => press('fit')} title="Encuadrar todo (doble clic)">Encuadrar</button>
