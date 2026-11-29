@@ -18,6 +18,8 @@ import type { Candidate, FichaPayload, Hit, NullSummary, Results, Status } from 
 import Alignment from './components/Alignment'
 import ZeroReading from './components/ZeroReading'
 import { ROJAS_ANSWERS } from './lib/history'
+import InfoTip from './components/InfoTip'
+import { pct, ruleText, runRules } from './lib/rules'
 import { webGLAvailable } from './lib/webgl'
 import { ruleFromResults, rolePositions, type Role } from './lib/engine'
 import './research.css'
@@ -458,14 +460,16 @@ function Ranking({ results, onSelect }: { results: Results; onSelect: (id: strin
   const rows = results.candidates.filter((c) => [c.ficha_id, c.okr_id, c.provenance, c.museum]
     .some((v) => v?.toLowerCase().includes(search.trim().toLowerCase())))
   const [c5, c6] = [results.candidates[4], results.candidates[5]]
+  const rule = ruleText(runRules(results))
   return (
     <div className="page">
-      <h2>Ranking de candidatos</h2>
-      <p className="muted">
-        Orden por estado, puntaje y p de cuerdas. Una ficha es compatible si su puntaje es ≥ 0,60 y el azar rara vez explica su orden:
-        q de la mezcla de cuerdas ≤ 0,10 y p de la mezcla de grupos ≤ 0,05 (el orden mayor también cuenta). Es compatible fuerte si
-        además su puntaje es ≥ 0,75 y supera al menos al 90 % de 300 estructuras señuelo del corpus.
-      </p>
+      <h2>Ranking de candidatos <InfoTip label="Cómo se ordena y qué significa cada estado" wide>
+        <p>Orden por estado, puntaje y p de cuerdas.</p>
+        <p><b>Compatible:</b> {rule.compatible}. El azar rara vez explica el orden de sus cuerdas ni el orden mayor de sus grupos.</p>
+        <p><b>Compatible fuerte:</b> {rule.strong} del corpus.</p>
+        <p>Umbrales leídos de la corrida publicada.</p>
+      </InfoTip></h2>
+      <p className="lead-line">{results.candidates.length} fichas evaluables. Toca una fila para abrirla.</p>
       <label>Buscar por QU, KH, procedencia o colección <input className="finder" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(40) }} /></label>
       {c5 && c6 && !search && (
         <div className="compare">
@@ -528,7 +532,12 @@ function Validation({
   const top = useMemo(() => results.candidates.slice(0, 5), [results])
   return (
     <div className="page">
-      <h2>¿Regularidad o coincidencia?</h2>
+      <h2>¿Regularidad o coincidencia? <InfoTip label="Qué responde esta página" wide>
+        <p>Nivel 3 del reto: si la estructura de Huánuco aparece en el corpus más de lo que daría el azar.</p>
+        <p>Cada ficha se compara con miles de versiones de sí misma con las cuerdas barajadas. Si el orden real casi nunca es superado,
+          el parecido difícilmente es casualidad. Un p pequeño no demuestra nada: sólo dice que el azar rara vez produce lo mismo.</p>
+      </InfoTip></h2>
+      <p className="lead-line">Por azar esperaríamos {c.expected_by_chance_p05} fichas con p ≤ 0.05; observamos {c.observed_p05}.</p>
       <div className="kpis wide">
         <div><span>Fichas evaluadas</span><b>{c.fichas_evaluables}</b></div>
         <div><span>No evaluables</span><b>{c.fichas_no_evaluables}</b></div>
@@ -540,34 +549,33 @@ function Validation({
       </div>
       {results.corpus_null && (
         <>
-          <h3>¿Cuántas coincidencias aparecen con el orden original y cuántas al mezclar?</h3>
-          <p className="muted small">
-            Se aplica la misma regla (puntaje ≥ umbral) al corpus real y a {results.corpus_null['0.75']?.n_perm} versiones del corpus
-            con las cuerdas de cada ficha barajadas.
-          </p>
+          <h3>Corpus real frente a corpus barajado <InfoTip label="Cómo se lee este gráfico">
+            Se aplica la misma regla (puntaje ≥ umbral) al corpus real y a {Object.values(results.corpus_null)[0]?.n_perm} versiones del corpus
+            con las cuerdas de cada ficha barajadas. La barra del corpus real frente a la distribución barajada muestra si sobran coincidencias.
+          </InfoTip></h3>
           <div className="grid2">
             {Object.values(results.corpus_null).map((cn) => <Deferred><CorpusNullChart key={cn.threshold} data={cn} /></Deferred>)}
           </div>
         </>
       )}
-      <h3>Control positivo: QU1001 frente a sus propias mezclas</h3>
+      <h3>Control positivo: QU1001 frente a sus propias mezclas <InfoTip label="Por qué un control positivo">
+        Si el método funciona, la propia ficha de Huánuco debe destacar con claridad frente a sus mezclas. Es la prueba de que el detector detecta.
+      </InfoTip></h3>
       <div className="grid2">
         <Deferred><NullHistogram summary={pr.null_cords} title="Mezcla de cuerdas" /></Deferred>
         <Deferred><NullHistogram summary={pr.null_groups} title="Mezcla de grupos" /></Deferred>
       </div>
-      <h3>Potencia: ¿recuperamos un gemelo de Huánuco escondido en fichas reales?</h3>
-      <p className="muted small">
-        Se inserta Huánuco re-escalado (×0.1–×10) con ruido multiplicativo y valores borrados en {pa.n_hosts} fichas reales;
-        celda = % recuperado en su lugar con p ≤ {pa.alpha} ({pa.n_perm} mezclas).
-      </p>
+      <h3>Potencia: ¿recuperamos un gemelo escondido? <InfoTip label="Cómo se mide la potencia">
+        Se inserta Huánuco re-escalado (×0.1–×10) con ruido multiplicativo y valores borrados en {pa.n_hosts} fichas reales.
+        Cada celda es el porcentaje recuperado en su lugar con p ≤ {pa.alpha} ({pa.n_perm} mezclas).
+      </InfoTip></h3>
       <Deferred><PowerGrid grid={pa.grid} /></Deferred>
       {pa.calibration && (
         <>
-          <h3>Calibración: ¿los p-valores dicen la verdad?</h3>
-          <p className="muted small">
-            En {pa.n_calibration} fichas reales barajadas (sin estructura) la fracción con p ≤ α debería ser ≈ α. Si el método
-            exagerara, esta fracción sería mayor.
-          </p>
+          <h3>Calibración: ¿los p dicen la verdad? <InfoTip label="Qué es la calibración">
+            En {pa.n_calibration} fichas reales barajadas (sin estructura) la fracción con p ≤ α debería ser ≈ α. Si el método exagerara,
+            esta fracción sería mayor.
+          </InfoTip></h3>
           <table className="power">
             <thead><tr><th>α</th>{Object.keys(pa.calibration).map((k) => <th key={k}>{k}</th>)}</tr></thead>
             <tbody><tr><th>observado</th>{Object.values(pa.calibration).map((v, i) => <td key={i} style={{ background: 'rgba(93,173,226,.25)' }}>{v.toFixed(3)}</td>)}</tr></tbody>
@@ -593,44 +601,44 @@ function Method({ results, onGo }: { results: Results; onGo: (v: View) => void }
   const ref = results.motif.reference
   const cfg = results.meta.config as { n_perm?: number; n_perm_groups?: number; p_groups_threshold?: number; params?: Record<string, number> }
   const w = cfg.params ?? {}
-  const pct = (x?: number) => (x === undefined ? '—' : `${Math.round(x * 100)} %`)
+  const rules = runRules(results)
+  const rule = ruleText(rules)
   return (
     <div className="page prose method">
-      <h2>Método</h2>
-      <p>
-        <b>QuipuBLAST</b> traslada a los quipus la búsqueda local de la bioinformática: la consulta es la firma de Huánuco, derivada
-        de la ficha oficial QU1001, y la base de datos son las fichas del corpus Open Quipu. Responde la pregunta principal del reto
-        (nivel 2: los cinco quipus que mejor representan el género del modelo y su evidencia) y también los niveles 1 y 3.
-      </p>
-      <h3>1. La firma</h3>
-      <p>
-        Bloque estatal ({ref.A1} + {ref.B1}) + {ref.C1} = {ref.block_state}; bloque local ({ref.A2} + {ref.B2}) + {ref.C2} = {ref.block_local}.
-        Se compara en proporciones, porque un quipu de otra provincia podía contar decenas o miles. Los intervalos incluyen el plan
-        (2 000 / 2 000) y la ejecución registrada (2 000 / 1 880).
-      </p>
-      <h3>2. La búsqueda</h3>
-      <ol>
-        <li>Ventanas de cuatro grupos registrados contiguos A₁ B₁ A₂ B₂ (las macrocategorías). El grupo manda sobre el color.</li>
-        <li>Par de cierre C₁ C₂ en las 16 posiciones siguientes. Si no existe, la ventana se evalúa sin él (un fragmento también cuenta).</li>
-        <li>Siete componentes con pesos públicos: balance de bloques {pct(w.w_balance)}, proporción A/(A+B) {pct(w.w_head_share)}, A₂ = A₁ {pct(w.w_head_equality)},
-          proporción del cierre {pct(w.w_c_ratio)}, C₂ = C₁ {pct(w.w_c_equality)}, eco de color {pct(w.w_color_echo)} y subsidiarias {pct(w.w_subsidiaries)}.
-          El color pesa poco porque es propio de cada localidad.</li>
-        <li>Puntaje × completitud × resolución: un valor ausente nunca se cuenta como cero y las sumas pequeñas pesan menos.</li>
-        <li>Dentro de cada bloque, las series de color forman las categorías; se muestran como diagnóstico (en Huánuco reproducen las seis categorías locales).</li>
-      </ol>
-      <h3>3. La prueba de azar</h3>
-      <p>
-        Para cada ficha se barajan sus cuerdas {cfg.n_perm ?? '—'} veces y sus grupos {cfg.n_perm_groups ?? '—'} veces, conservando juntas las
-        características de cada cuerda, y se aplica la misma regla al orden real y a cada mezcla. Una ficha es <b>compatible</b> si su
-        puntaje es ≥ 0,60, el q de cuerdas (corregido por Benjamini-Hochberg) es ≤ 0,10 y el p de grupos es ≤ {cfg.p_groups_threshold ?? 0.05}: el orden
-        de las cuerdas y el orden mayor de los grupos son improbables por azar. Es <b>compatible fuerte</b> si además su puntaje es ≥ 0,75
-        y supera al 90 % de 300 estructuras señuelo.
-      </p>
-      <h3>4. Controles</h3>
-      <p>
-        Control positivo con QU1001, gemelos sintéticos escondidos en fichas reales (potencia), tasa de alarmas en fichas barajadas
-        (calibración), estabilidad del ranking con pesos perturbados, el corpus completo barajado y la lectura alternativa «sin nudos = 0».
-      </p>
+      <h2>Método <InfoTip label="Qué es QuipuBLAST">
+        QuipuBLAST traslada a los quipus la búsqueda local de la bioinformática: la consulta es la firma de Huánuco, derivada de la
+        ficha oficial QU1001, y la base de datos son las fichas del corpus Open Quipu. Responde la pregunta principal del reto (nivel 2)
+        y también los niveles 1 y 3.
+      </InfoTip></h2>
+      <p className="lead-line">Cinco pasos, con los valores exactos de la corrida publicada.</p>
+      <div className="method-steps">
+        <section><h3>1. La firma <InfoTip label="Por qué en proporciones">
+          Un quipu de otra provincia podía contar decenas o miles: por eso se compara en proporciones. Los intervalos incluyen el plan
+          ({ref.block_state} / {ref.block_state}) y la ejecución registrada ({ref.block_state} / {ref.block_local}).
+        </InfoTip></h3>
+          <p>Estatal ({ref.A1} + {ref.B1}) + {ref.C1} = {ref.block_state} · local ({ref.A2} + {ref.B2}) + {ref.C2} = {ref.block_local}</p></section>
+        <section><h3>2. La búsqueda <InfoTip label="Los componentes del puntaje" wide>
+          <ul>
+            <li>Ventanas de cuatro grupos contiguos A₁ B₁ A₂ B₂ (macrocategorías). El grupo manda sobre el color.</li>
+            <li>Par de cierre C₁ C₂ en las {rules.horizon} posiciones siguientes; sin él, la ventana se evalúa igual (un fragmento cuenta).</li>
+            <li>Pesos: balance {pct(w.w_balance)}, A/(A+B) {pct(w.w_head_share)}, A₂ = A₁ {pct(w.w_head_equality)}, cierre {pct(w.w_c_ratio)},
+              C₂ = C₁ {pct(w.w_c_equality)}, eco de color {pct(w.w_color_echo)}, subsidiarias {pct(w.w_subsidiaries)}. El color pesa poco por ser local.</li>
+            <li>Puntaje × completitud × resolución: un ausente nunca es cero; las sumas pequeñas pesan menos.</li>
+            <li>Las series de color dentro de cada bloque forman las categorías (diagnóstico).</li>
+          </ul>
+        </InfoTip></h3>
+          <p>Ventanas de 4 grupos + cierre C; 7 componentes con pesos públicos.</p></section>
+        <section><h3>3. La prueba de azar <InfoTip label="Cómo se decide el estado" wide>
+          Cada ficha se baraja {rules.nPerm} veces por cuerdas y {rules.nPermGroups} por grupos, y se aplica la misma regla al orden real y a
+          cada mezcla. <b>Compatible:</b> {rule.compatible}. <b>Fuerte:</b> {rule.strong}.
+        </InfoTip></h3>
+          <p>{rules.nPerm} mezclas de cuerdas y {rules.nPermGroups} de grupos por ficha; q de Benjamini–Hochberg.</p></section>
+        <section><h3>4. Controles <InfoTip label="Qué controles se corren">
+          Control positivo con QU1001, gemelos sintéticos escondidos (potencia), alarmas en fichas barajadas (calibración), estabilidad con
+          pesos perturbados, el corpus completo barajado y la lectura alternativa «sin nudos = 0».
+        </InfoTip></h3>
+          <p>Positivo, potencia, calibración, estabilidad, corpus barajado y «sin nudos = 0».</p></section>
+      </div>
       <h3>5. Respuestas del autor del modelo</h3>
       <ul>
         {ROJAS_ANSWERS.slice(0, 7).map((a) => <li key={a.topic}><b>{a.topic}.</b> {a.answer} <span className="muted">{a.applied}</span></li>)}
