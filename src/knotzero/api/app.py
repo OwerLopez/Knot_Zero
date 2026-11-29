@@ -81,7 +81,7 @@ class StructureRequest(BaseModel):
     total_cord: bool = False
     horizon: int = Field(3, ge=1, le=20)
     n_perm: int = Field(999, ge=99, le=4999)
-    seed: int = 2026
+    seed: int | None = None  # por defecto, la semilla de la corrida publicada (la misma que usa la web)
     exclude: str | None = None
     limit: int = Field(50, ge=1, le=600)
 
@@ -131,7 +131,8 @@ def structure(req: StructureRequest) -> dict:
     if err := pat.error():
         raise HTTPException(422, err)
     corpus = [f for fid, f in fichas.items() if fid != "QU1001#1"]
-    res = search(corpus, pat, n_perm=req.n_perm, seed=req.seed, exclude=req.exclude)
+    seed = req.seed if req.seed is not None else int(_results()["meta"]["config"]["seed"])
+    res = search(corpus, pat, n_perm=req.n_perm, seed=seed, exclude=req.exclude)
     res["entries"] = res["entries"][: req.limit]
     return res
 

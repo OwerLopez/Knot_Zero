@@ -112,4 +112,6 @@ def test_structure_search_query_by_example(client):
     scores = [e["score"] for e in body["entries"]]
     assert scores == sorted(scores, reverse=True)
     assert all(1 / 100 <= e["p"] <= e["q"] + 1e-12 <= 1 + 1e-12 for e in body["entries"])  # BH: q ≥ p
+    from knotzero.api.app import _results
+    assert body["seed"] == _results()["meta"]["config"]["seed"]  # misma semilla que la web
     assert client.post("/api/structure", json={"targets": [800]}).status_code == 422
